@@ -200,8 +200,6 @@ export class PocketBaseCloudClient implements ICloudClient {
         trialEndsAt?: string;
         stripeSubscriptionStatus?: string;
         role?: string;
-        agentPlatformKeyAcknowledgedAt?: string;
-        agentJudgeEnabled?: boolean;
       };
       return {
         id: u.id,
@@ -211,8 +209,6 @@ export class PocketBaseCloudClient implements ICloudClient {
           ? u.trialEndsAt || undefined
           : undefined,
         role: u.role || undefined,
-        selfDriving: Boolean(u.agentPlatformKeyAcknowledgedAt),
-        selfDrivingJudge: u.agentJudgeEnabled === true,
       };
     });
   }

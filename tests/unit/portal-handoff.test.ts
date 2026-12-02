@@ -16,13 +16,13 @@ Deno.test("a session-only refusal opens the portal page and says so", async () =
   const opened: string[] = [];
   const error = await portalHandoff(
     sessionOnly(),
-    "https://portal.test/account#self-driving",
+    "https://portal.test/account#billing",
     (url) => opened.push(url),
   );
-  assertEquals(opened, ["https://portal.test/account#self-driving"]);
+  assertEquals(opened, ["https://portal.test/account#billing"]);
   assertEquals(error?.code, "FORBIDDEN");
   assertEquals(
-    error?.message.includes("https://portal.test/account#self-driving"),
+    error?.message.includes("https://portal.test/account#billing"),
     true,
   );
 });

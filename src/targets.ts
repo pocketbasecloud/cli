@@ -30,7 +30,6 @@ const BY_FAMILY: Record<string, readonly CommandTarget[]> = {
   logout: CLOUD,
   whoami: CLOUD,
   token: CLOUD,
-  "self-driving": CLOUD,
 };
 
 export function targetsOf(command: Command): readonly CommandTarget[] {

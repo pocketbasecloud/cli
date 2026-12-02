@@ -4789,25 +4789,6 @@ export const COMMANDS: Record<string, CommandSpec> = {
     "args": [],
     "flags": []
   },
-  "self-driving status": {
-    "usage": "pbc self-driving status",
-    "summary": "Show whether self-driving pull requests are enabled.",
-    "details": "Self-driving reads a firing finding's evidence, works in an\nisolated sandbox and opens a pull request on the connected repository. It never\nmerges or deploys on its own.\n\nIt is off until you enable it; `pbc self-driving enable` allows it on every\nproject of the account. Runs count toward your plan's daily and monthly\nlimits.",
-    "args": [],
-    "flags": []
-  },
-  "self-driving enable": {
-    "usage": "pbc self-driving enable",
-    "summary": "Allow self-driving pull requests on your account.",
-    "args": [],
-    "flags": []
-  },
-  "self-driving disable": {
-    "usage": "pbc self-driving disable",
-    "summary": "Stop self-driving pull requests on your account.",
-    "args": [],
-    "flags": []
-  },
   "admin use": {
     "usage": "pbc admin use [<url>] [--name <profile>]",
     "summary": "Select a PocketBase instance, creating or updating its profile from a URL.",

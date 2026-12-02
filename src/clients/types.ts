@@ -46,10 +46,6 @@ export type User = {
   /** Set only while the card-free Free trial governs the account. */
   trialEndsAt?: string;
   role?: string;
-  /** Self-driving pull requests are allowed on the account. */
-  selfDriving?: boolean;
-  /** The TypeSafe judge runs on self-driving runs. */
-  selfDrivingJudge?: boolean;
 };
 
 export type DeployContext = {

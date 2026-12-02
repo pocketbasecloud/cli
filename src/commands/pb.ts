@@ -940,7 +940,7 @@ merge and --delete-missing/--skip-env/--force-env rules.`,
             },
             [
               `Preview ${shipped.name} runs at ${previewUrl(shipped)}`,
-              `Live (${target.resource.name}) was not touched. Crons and email are off on the preview.`,
+              `Live (${target.resource.name}) was not touched. Crons are off on the preview, and its email reaches only your team.`,
               `Deploy again: pbc pocketbase deploy --preview --preview-name ${shipped.name}`,
               `Ship it:    pbc pocketbase preview ship --preview ${shipped.name}`,
               `Discard it: pbc pocketbase preview rm --preview ${shipped.name}`,
