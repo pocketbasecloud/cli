@@ -52,6 +52,15 @@ export async function gate() {
   await sh(["deno", "task", "lint"]);
 }
 
+export const COMPILE_PERMISSIONS = [
+  "--allow-net",
+  "--allow-read",
+  "--allow-write",
+  "--allow-env",
+  "--allow-run",
+  "--allow-sys=hostname",
+];
+
 export async function compileTargets() {
   log("2. compile targets");
   await Deno.remove(BUILD_DIR, { recursive: true }).catch(() => {});
@@ -63,11 +72,7 @@ export async function compileTargets() {
     await sh([
       "deno",
       "compile",
-      "--allow-net",
-      "--allow-read",
-      "--allow-write",
-      "--allow-env",
-      "--allow-run",
+      ...COMPILE_PERMISSIONS,
       "--target",
       t.denoTarget,
       "--output",

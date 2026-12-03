@@ -54,7 +54,7 @@ permissions:
   contents: read
 steps:
   - uses: actions/checkout@v4
-  - uses: pocketbasecloud/cli/action@v0.12.0
+  - uses: pocketbasecloud/cli/action@v0.12.1
 ```
 
 The action asks GitHub for an identity token and exchanges it for a 15-minute
