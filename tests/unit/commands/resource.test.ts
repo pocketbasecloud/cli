@@ -471,3 +471,119 @@ Deno.test("access add requires at least one email", async () => {
     CliError,
   );
 });
+
+Deno.test("subdomain verbs call the free subdomain routes for the resource", async () => {
+  const client = createMockCloudClient();
+  const p = await client.createProject("app");
+  const site = await client.createResource("frontends", {
+    name: "site",
+    project: p.id,
+  });
+  const replies: Response[] = [
+    Response.json({
+      success: true,
+      data: {
+        available: true,
+        domain: "pbcloud.app",
+        used: 0,
+        limit: 1,
+        host: null,
+        customDomain: null,
+      },
+    }),
+    Response.json({ success: true, data: { host: "shop.pbcloud.app" } }),
+    Response.json({ success: true }),
+  ];
+  const seen: [string, unknown, unknown][] = [];
+  client.ext = (path, body, opts) => {
+    seen.push([path, body, opts?.method ?? "POST"]);
+    return Promise.resolve(replies.shift()!);
+  };
+  const cmds = makeResourceCommands(deps(client, p.id), KINDS.frontends);
+  const run = (verb: string, args: string[]) =>
+    cmds[`website subdomain ${verb}`].run({ name: "site" }, {
+      args,
+      flags: flags({ project: p.id }),
+    });
+
+  assertEquals(await run("status", []), 0);
+  assertEquals(await run("claim", ["shop"]), 0);
+  assertEquals(await run("release", []), 0);
+
+  const path = `/api/readable-names/frontend/${site.id}`;
+  assertEquals(seen, [
+    [path, undefined, "GET"],
+    [path, { name: "shop" }, "POST"],
+    [`${path}/release`, {}, "POST"],
+  ]);
+});
+
+Deno.test("subdomain claim needs the subdomain to claim", async () => {
+  const client = createMockCloudClient();
+  const p = await client.createProject("app");
+  await client.createResource("pocketbases", { name: "db", project: p.id });
+  const cmds = makeResourceCommands(deps(client, p.id), KINDS.pocketbases);
+
+  await assertRejects(
+    () =>
+      cmds["pocketbase subdomain claim"].run({ name: "db" }, {
+        args: [],
+        flags: flags({ project: p.id }),
+      }),
+    CliError,
+    "subdomain claim",
+  );
+});
+
+Deno.test("subdomain release surfaces the platform's refusal", async () => {
+  const client = createMockCloudClient();
+  const p = await client.createProject("app");
+  await client.createResource("backends", { name: "api", project: p.id });
+  client.ext = () =>
+    Promise.resolve(
+      Response.json(
+        { success: false, message: "This resource has no free subdomain" },
+        { status: 404 },
+      ),
+    );
+  const cmds = makeResourceCommands(deps(client, p.id), KINDS.backends);
+
+  await assertRejects(
+    () =>
+      cmds["service subdomain release"].run({ name: "api" }, {
+        args: [],
+        flags: flags({ project: p.id }),
+      }),
+    CliError,
+    "This resource has no free subdomain",
+  );
+});
+
+Deno.test("resume is offered for PocketBase and websites, which the platform can resume", () => {
+  const client = createMockCloudClient();
+  const pb = makeResourceCommands(deps(client), KINDS.pocketbases);
+  const site = makeResourceCommands(deps(client), KINDS.frontends);
+  const service = makeResourceCommands(deps(client), KINDS.backends);
+
+  assertEquals("pocketbase resume" in pb, true);
+  assertEquals("website resume" in site, true);
+  assertEquals("service resume" in service, false);
+});
+
+Deno.test("resume posts to the resource's resume route", async () => {
+  const client = createMockCloudClient();
+  const p = await client.createProject("app");
+  const site = await client.createResource("frontends", {
+    name: "site",
+    project: p.id,
+  });
+  const cmds = makeResourceCommands(deps(client, p.id), KINDS.frontends);
+
+  const code = await cmds["website resume"].run({ name: "site" }, {
+    args: [],
+    flags: flags({ project: p.id }),
+  });
+
+  assertEquals(code, 0);
+  assertEquals(client.calls.pbApi, [[`/api/frontends/${site.id}/resume`, {}]]);
+});

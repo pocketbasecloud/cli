@@ -22,6 +22,7 @@ export type MoveTarget = {
   kind: "pool" | "compute";
   location?: string;
   newAddress: string;
+  keepsAddress?: boolean;
   ip?: string;
 };
 
@@ -63,11 +64,13 @@ export function moveSummary(
   target: MoveTarget,
   label: string,
 ): string[] {
-  const lines = [
-    `  Destination  ${label}`,
-    `  New address  ${target.newAddress}`,
-  ];
-  if (resource.domain) {
+  const lines = [`  Destination  ${label}`];
+  if (target.keepsAddress) {
+    lines.push(`  Address      ${target.newAddress} (stays the same)`);
+  } else {
+    lines.push(`  New address  ${target.newAddress}`);
+  }
+  if (resource.domain && !target.keepsAddress) {
     lines.push(
       `  Old address  ${resource.domain} (keeps working and forwards to the new address)`,
     );
@@ -137,7 +140,10 @@ async function chooseTarget(
   const target = await select(
     "Move to which compute?",
     targets,
-    (t, i) => `${moveTargetLabel(t, i)}  ${t.newAddress}`,
+    (t, i) =>
+      `${moveTargetLabel(t, i)}  ${
+        t.keepsAddress ? "same address" : t.newAddress
+      }`,
     opts,
   );
   return { target, index: targets.indexOf(target) };
@@ -198,9 +204,8 @@ from quiet ones. Moving copies its data, users, hooks and settings. It is
 offline while the data is copied: usually under a minute, longer for a large
 database.
 
-Its old address keeps working and forwards to the new one, so apps can be
-updated when convenient. The stopped previous copy stays until you delete it
-with \`pbc pocketbase previous-copy rm\`.`,
+Its address usually stays the same. When it can't, the old address keeps
+working and forwards to the new one.`,
       needs,
       args: [positional],
       flags: {
@@ -293,66 +298,8 @@ with \`pbc pocketbase previous-copy rm\`.`,
             id: moved.id,
             moved: true,
             domain: moved.domain ?? null,
-            previousDomain: moved.previousDomain ?? null,
-            movedAt: moved.movedAt ?? null,
           },
-          [
-            `It now runs at ${moved.domain ?? target.newAddress}.`,
-            ...(moved.previousDomain
-              ? [
-                `${moved.previousDomain} forwards here until you delete the previous copy:`,
-                `  pbc pocketbase previous-copy rm ${found.name}`,
-              ]
-              : []),
-          ].join("\n"),
-        );
-        return 0;
-      },
-    }),
-
-    "pocketbase previous-copy rm": defineCommand({
-      path: ["pocketbase", "previous-copy", "rm"],
-      usage:
-        "pbc pocketbase previous-copy rm (<name>|--name <name>|--id <id>) " +
-        "[--yes] [--env <name>]",
-      summary: "Delete the copy a move left behind and stop its old address.",
-      details:
-        `A moved instance keeps its stopped previous copy, and the old address
-forwards to the new one while that copy exists. Deleting it stops the
-forwarding: apps and links that still use the old address will fail.`,
-      needs,
-      args: [positional],
-      flags: targetFlags,
-      run: async (input, ctx) => {
-        const { client, found } = await resolveOne(ctx, input, { needs });
-        if (!found.previousDomain) {
-          throw new CliError(`${found.name} has no previous copy.`, {
-            code: "NOT_FOUND",
-            hint: "Only a moved instance has one.",
-          });
-        }
-        if (
-          !await confirm(
-            `Delete the previous copy of ${found.name}? ` +
-              `${found.previousDomain} stops forwarding.`,
-            {
-              noInput: ctx.flags.noInput || ctx.flags.json,
-              yes: ctx.flags.yes,
-              io: deps.io,
-            },
-          )
-        ) {
-          console.error("Aborted.");
-          return 0;
-        }
-        const res = await client.ext("/api/pocketbases/previous-copy/delete", {
-          pocketbaseId: found.id,
-        });
-        if (!res.ok) throw await httpError(res, "Delete previous copy");
-        emit(
-          ctx.flags.json,
-          { id: found.id, previousDomain: found.previousDomain, deleted: true },
-          `Deleted the previous copy. ${found.previousDomain} no longer forwards.`,
+          `It now runs at ${moved.domain ?? target.newAddress}.`,
         );
         return 0;
       },

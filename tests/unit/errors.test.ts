@@ -223,6 +223,57 @@ Deno.test("codeFromStatus maps the resolvable HTTP statuses", () => {
   assertEquals(codeFromStatus(400), undefined);
 });
 
+Deno.test("httpError reports a coded 4xx refusal as not retryable", async () => {
+  const invalid = await httpError(
+    res({ message: "That name is reserved", code: "readableNameInvalid" }, 400),
+    "Free subdomain claim",
+  );
+  assertEquals(invalid.code, "INVALID_VALUE");
+  assertEquals(invalid.retryable, false);
+  assertEquals(
+    invalid.message,
+    "Free subdomain claim failed (400): That name is reserved",
+  );
+
+  const limit = await httpError(
+    res({ message: "All 10 used", code: "readableNameLimit" }, 402),
+    "Free subdomain claim",
+  );
+  assertEquals(limit.code, "PLAN_LIMIT");
+  assertEquals(limit.retryable, false);
+
+  const daily = await httpError(
+    res({ message: "Try again tomorrow", code: "readableNameDailyLimit" }, 429),
+    "Free subdomain claim",
+  );
+  assertEquals(daily.code, "PLAN_LIMIT");
+  assertEquals(daily.retryable, false);
+
+  const taken = await httpError(
+    res({ message: "Taken", code: "readableNameTaken" }, 409),
+    "Free subdomain claim",
+  );
+  assertEquals(taken.code, "CONFLICT");
+});
+
+Deno.test("httpError keeps an uncoded 400 and a busy refusal retryable", async () => {
+  const wrapped = await httpError(
+    res({
+      error: "Failed to set env vars",
+      details: "Backend container is not running",
+    }),
+    "Set",
+  );
+  assertEquals(wrapped.code, "PLATFORM_ERROR");
+  assertEquals(wrapped.retryable, true);
+
+  const busy = await httpError(
+    res({ message: "Busy", code: "filesBusy" }, 409),
+    "Save",
+  );
+  assertEquals(busy.retryable, true);
+});
+
 Deno.test("httpError classifies 404 and 409 through the exit-code table", async () => {
   const notFound = await httpError(
     res({ message: "No such record." }, 404),

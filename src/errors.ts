@@ -278,7 +278,9 @@ export async function httpError(
       ? "permission denied"
       : undefined);
 
-  const code = codeFromStatus(res.status);
+  const code = isUserRefusal(res.status, body)
+    ? codeFromStatus(res.status) ?? userRefusalCode(res.status)
+    : codeFromStatus(res.status);
 
   return new CliError(
     reason
@@ -291,6 +293,17 @@ export async function httpError(
         ...(isBusyRefusal(body) ? { retryable: true } : {}),
       },
   );
+}
+
+const ACCOUNT_LIMIT_STATUSES = new Set([402, 429]);
+
+function isUserRefusal(status: number, body: unknown): boolean {
+  return status >= 400 && status < 500 && refusalCode(body) !== undefined &&
+    !isBusyRefusal(body);
+}
+
+function userRefusalCode(status: number): ErrorCode {
+  return ACCOUNT_LIMIT_STATUSES.has(status) ? "PLAN_LIMIT" : "INVALID_VALUE";
 }
 
 const STARTUP_FAILED_CODE = "startupFailed";

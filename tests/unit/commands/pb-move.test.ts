@@ -132,8 +132,6 @@ Deno.test("move starts the move, waits for it, and reports the new address", asy
       status: "running",
       subStatus: "",
       domain: "db1.m9q4.pocketbasecloud.com",
-      previousDomain: "db1.free1.pocketbasecloud.com",
-      movedAt: "2026-10-20T10:00:00Z",
     },
   ]);
   const r = await run(client, "pocketbase move", { name: "db1" }, {
@@ -152,8 +150,6 @@ Deno.test("move starts the move, waits for it, and reports the new address", asy
     id: pb.id,
     moved: true,
     domain: "db1.m9q4.pocketbasecloud.com",
-    previousDomain: "db1.free1.pocketbasecloud.com",
-    movedAt: "2026-10-20T10:00:00Z",
   });
   assertStringIncludes(r.err.join("\n"), "New address  " + STARTER.newAddress);
 });
@@ -310,52 +306,40 @@ Deno.test("move summary gives custom domain DNS steps", () => {
   );
 });
 
-Deno.test("previous-copy rm deletes it and refuses an instance never moved", async () => {
-  const s = await setup(needed([]));
-  const notMoved = await assertRejects(
-    () =>
-      run(s.client, "pocketbase previous-copy rm", { name: "db1" }, {
-        project: s.project.id,
-      }),
-    CliError,
-  );
-  assertEquals(notMoved.code, "NOT_FOUND");
-
-  await s.client.updateResource("pocketbases", s.pb.id, {
-    previousDomain: "db1.free1.pocketbasecloud.com",
-  });
-  const r = await run(s.client, "pocketbase previous-copy rm", {
+Deno.test("move summary says the address stays when the target keeps it", () => {
+  const resource = {
+    id: "pb1234567890abc",
     name: "db1",
-  }, { project: s.project.id });
-  assertEquals(r.code, 0);
-  assertEquals(s.client.calls.ext.at(-1), [
-    "/api/pocketbases/previous-copy/delete",
-    { pocketbaseId: s.pb.id },
-  ]);
-});
-
-Deno.test("info shows a move in progress and the forwarding old address", () => {
-  const base = {
-    id: "pb1",
-    name: "db1",
+    status: "running",
     project: "p",
     createdBy: "u1",
-  };
-  const moving = renderDetail(
-    { ...base, status: "deploying", subStatus: "moving" } as Resource,
-    KINDS.pocketbases.fields,
+    domain: "pb1234567890abc.k7f2.pbcloud.app",
+  } as Resource;
+  const summary = moveSummary(
+    resource,
+    { ...STARTER, newAddress: resource.domain!, keepsAddress: true },
+    "Starter cluster",
+  ).join("\n");
+
+  assertStringIncludes(
+    summary,
+    "Address      pb1234567890abc.k7f2.pbcloud.app (stays the same)",
   );
-  assertMatch(moving, /^STATUS\s+moving$/m);
-  const moved = renderDetail(
+  assertEquals(summary.includes("Old address"), false);
+  assertEquals(summary.includes("New address"), false);
+});
+
+Deno.test("info shows a move in progress", () => {
+  const moving = renderDetail(
     {
-      ...base,
-      status: "running",
-      previousDomain: "db1.free1.pocketbasecloud.com",
+      id: "pb1",
+      name: "db1",
+      project: "p",
+      createdBy: "u1",
+      status: "deploying",
+      subStatus: "moving",
     } as Resource,
     KINDS.pocketbases.fields,
   );
-  assertStringIncludes(
-    moved,
-    "db1.free1.pocketbasecloud.com (forwards here until the previous copy is deleted)",
-  );
+  assertMatch(moving, /^STATUS\s+moving$/m);
 });

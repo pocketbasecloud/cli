@@ -8,7 +8,8 @@ export type Capability =
   | "logs"
   | "admin"
   | "rollback"
-  | "access";
+  | "access"
+  | "resume";
 
 export type KindSpec = {
   kind: ResourceKind;
@@ -27,6 +28,7 @@ export type KindSpec = {
   admin: boolean;
   rollback: boolean;
   access: boolean;
+  resume: boolean;
   columns: Column<Resource>[];
   fields: Field<Resource>[];
 };
@@ -64,6 +66,7 @@ export const KINDS: Record<ResourceKind, KindSpec> = {
     admin: true,
     rollback: true,
     access: false,
+    resume: true,
     columns: [
       { header: "ID", get: (r) => r.id },
       { header: "NAME", get: (r) => r.name },
@@ -77,16 +80,9 @@ export const KINDS: Record<ResourceKind, KindSpec> = {
       { label: "ID", get: (r) => r.id },
       { label: "STATUS", get: displayStatus },
       { label: "URL", get: (r) => extra(r, "baseUrl") },
+      { label: "FREE SUBDOMAIN", get: (r) => r.readable_name },
       { label: "VERSION", get: (r) => extra(r, "version") },
       { label: "LOCATION", get: (r) => resourceLocationLabel(r) },
-      {
-        label: "OLD ADDRESS",
-        get: (r) =>
-          r.previousDomain
-            ? `${r.previousDomain} (forwards here until the previous copy is deleted)`
-            : undefined,
-      },
-      { label: "MOVED", get: (r) => r.movedAt || undefined },
       {
         label: "LAST MOVE",
         get: (r) =>
@@ -116,6 +112,7 @@ export const KINDS: Record<ResourceKind, KindSpec> = {
     admin: false,
     rollback: true,
     access: true,
+    resume: true,
     columns: [
       { header: "ID", get: (r) => r.id },
       { header: "NAME", get: (r) => r.name },
@@ -130,6 +127,7 @@ export const KINDS: Record<ResourceKind, KindSpec> = {
       { label: "STATUS", get: (r) => r.status },
       { label: "URL", get: (r) => extra(r, "baseUrl") },
       { label: "DOMAIN", get: (r) => r.domain },
+      { label: "FREE SUBDOMAIN", get: (r) => r.readable_name },
       { label: "CUSTOM DOMAIN", get: (r) => r.custom_domain },
       { label: "LOCATION", get: (r) => resourceLocationLabel(r) },
       { label: "PROJECT", get: (r) => r.project },
@@ -153,6 +151,7 @@ export const KINDS: Record<ResourceKind, KindSpec> = {
     admin: false,
     rollback: true,
     access: true,
+    resume: false,
     columns: [
       { header: "ID", get: (r) => r.id },
       { header: "NAME", get: (r) => r.name },
@@ -166,6 +165,7 @@ export const KINDS: Record<ResourceKind, KindSpec> = {
       { label: "STATUS", get: (r) => r.status },
       { label: "URL", get: (r) => extra(r, "baseUrl") },
       { label: "DOMAIN", get: (r) => r.domain },
+      { label: "FREE SUBDOMAIN", get: (r) => r.readable_name },
       { label: "CUSTOM DOMAIN", get: (r) => r.custom_domain },
       { label: "LOCATION", get: (r) => resourceLocationLabel(r) },
       { label: "PROJECT", get: (r) => r.project },

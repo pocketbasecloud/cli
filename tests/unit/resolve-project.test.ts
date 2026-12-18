@@ -43,9 +43,25 @@ Deno.test("resolveProject uses flag", async () => {
   assertEquals(result.id, p.id);
 });
 
+Deno.test("resolveProject picks the only project without asking", async () => {
+  const client = createMockCloudClient();
+  const only = await client.createProject("app");
+  const logged: string[] = [];
+  const result = await resolveProject({
+    client,
+    config: defaultConfig(),
+    cwd: "/tmp/none",
+    noInput: true,
+    log: (line) => logged.push(line),
+  });
+  assertEquals(result.id, only.id);
+  assertEquals(logged, [`Project: app (${only.id}) — your only project`]);
+});
+
 Deno.test("resolveProject errors under no-input with no context", async () => {
   const client = createMockCloudClient();
   await client.createProject("app");
+  await client.createProject("site");
   await assertRejects(() =>
     resolveProject({
       client,
@@ -59,6 +75,7 @@ Deno.test("resolveProject errors under no-input with no context", async () => {
 Deno.test("resolveProject on a non-TTY gives the actionable message, not the generic one", async () => {
   const client = createMockCloudClient();
   await client.createProject("app");
+  await client.createProject("site");
   const err = await assertRejects(() =>
     resolveProject({
       client,
@@ -181,6 +198,7 @@ Deno.test("resolveProject blames a PBC_TOKEN override first", async () => {
 Deno.test("resolveProject never announces the interactive pick — it is already on screen", async () => {
   const client = createMockCloudClient();
   const p = await client.createProject("app");
+  await client.createProject("site");
   const lines: string[] = [];
   const result = await resolveProject({
     client,

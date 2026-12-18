@@ -74,8 +74,8 @@ Websites have no cloud env store — build-time variables are baked into the
 bundle, so there is no --env-file flag here.
 
 A site is served from an address the platform assigns and never changes:
-<id>.<compute>.pocketbasecloud.com. To put a domain of your own in front of
-it, use pbc website domain add.`,
+<id>.<compute>.pbcloud.app (older sites: <id>.<compute>.pocketbasecloud.com).
+To put a domain of your own in front of it, use pbc website domain add.`,
       args: [],
       flags: {
         name: str({

@@ -38,6 +38,48 @@ const DOMAIN_SUMMARIES = {
 
 type DomainVerb = keyof typeof DOMAIN_SUMMARIES;
 
+const SUBDOMAIN_SUMMARIES = {
+  status: "Show its free subdomain and how many the account has left.",
+  claim: "Claim a free subdomain, such as my-shop.pbcloud.app.",
+  release: "Release its free subdomain so the name can be used elsewhere.",
+} as const;
+
+type SubdomainVerb = keyof typeof SUBDOMAIN_SUMMARIES;
+
+type SubdomainStatus = {
+  available: boolean;
+  domain: string | null;
+  used: number;
+  limit: number;
+  host: string | null;
+  customDomain?: string | null;
+};
+
+function subdomainUsage({ used, limit }: SubdomainStatus): string {
+  return `${used} of ${limit} free subdomain${
+    limit === 1 ? "" : "s"
+  } used on this account`;
+}
+
+function describeSubdomain(
+  status: SubdomainStatus,
+  resourceName: string,
+  claimHint: string,
+): string {
+  if (status.host) {
+    return `${resourceName}: https://${status.host}\n${subdomainUsage(status)}`;
+  }
+  if (status.customDomain) {
+    return `${resourceName} uses ${status.customDomain}, so it has no free ` +
+      `subdomain. Remove the custom domain to claim one.`;
+  }
+  if (!status.available || !status.domain) {
+    return `Free subdomains are not available for ${resourceName} yet.`;
+  }
+  return `${resourceName} has no free subdomain. ${subdomainUsage(status)}.\n` +
+    `Claim one: ${claimHint}`;
+}
+
 const ACCESS_SUMMARIES = {
   status: "Show whether it is private and who can open it.",
   private: "Make it private. Emails given replace the list.",
@@ -269,6 +311,89 @@ export function makeResourceCommands(
               body.data?.reachable === true ? "reachable" : "not reachable"
             }`
             : `OK: ${verb} ${domain}.`,
+        );
+        return 0;
+      },
+    });
+  }
+
+  function subdomainCommand(verb: SubdomainVerb): Command {
+    const needs = verb === "status" ? addresses : addressesToMutate;
+    const takesName = verb === "claim";
+    const claimHint =
+      `pbc ${spec.noun} subdomain claim <subdomain> --name <name>`;
+    return defineCommand({
+      path: [spec.noun, "subdomain", verb],
+      usage: takesName
+        ? `${claimHint} [--env <name>]`
+        : `pbc ${spec.noun} subdomain ${verb} [--name <name>] [--env <name>]`,
+      summary: SUBDOMAIN_SUMMARIES[verb],
+      needs,
+      args: takesName
+        ? [{
+          name: "subdomain",
+          required: true,
+          description: "3 to 40 lowercase letters, digits and hyphens",
+        }]
+        : [],
+      flags: {
+        name: str({
+          description: `Which ${spec.label}. Asked for when omitted.`,
+        }),
+        id: idFlag,
+        env: envFlag,
+      },
+      run: async (input, ctx) => {
+        const subdomain = takesName ? ctx.args[0] : undefined;
+        if (takesName && !subdomain) {
+          throw new CliError(`Usage: ${claimHint}`, { code: "USAGE" });
+        }
+        const { client, found } = await resolveOne(ctx, input, {
+          needs,
+          args: takesName ? ctx.args.slice(1) : [],
+        });
+        const path = `/api/readable-names/${spec.routeNoun}/${found.id}`;
+
+        if (verb === "status") {
+          const res = await client.ext(path, undefined, { method: "GET" });
+          if (!res.ok) throw await httpError(res, "Free subdomain status");
+          const body = await res.json() as { data: SubdomainStatus };
+          emit(
+            ctx.flags.json,
+            body.data,
+            describeSubdomain(body.data, found.name, claimHint),
+          );
+          return 0;
+        }
+
+        if (verb === "release") {
+          const host = found.readable_name || "its free subdomain";
+          if (
+            !await confirm(
+              `Release ${host} from ${found.name}? Links to it stop working ` +
+                `at once, and anyone can claim it after you.`,
+              {
+                noInput: ctx.flags.noInput || ctx.flags.json,
+                yes: ctx.flags.yes,
+              },
+            )
+          ) {
+            console.error("Aborted.");
+            return 0;
+          }
+          const res = await client.ext(`${path}/release`, {});
+          if (!res.ok) throw await httpError(res, "Free subdomain release");
+          emit(ctx.flags.json, { ok: true }, `OK: released ${host}.`);
+          return 0;
+        }
+
+        const res = await client.ext(path, { name: subdomain });
+        if (!res.ok) throw await httpError(res, "Free subdomain claim");
+        const body = await res.json() as { data: { host: string } };
+        emit(
+          ctx.flags.json,
+          body.data,
+          `OK: ${found.name} is live at https://${body.data.host}`,
         );
         return 0;
       },
@@ -593,6 +718,49 @@ export function makeResourceCommands(
           domainCommand(verb),
         ]),
       )
+      : {}),
+
+    ...(spec.domains
+      ? Object.fromEntries(
+        (Object.keys(SUBDOMAIN_SUMMARIES) as SubdomainVerb[]).map((verb) => [
+          `${spec.noun} subdomain ${verb}`,
+          subdomainCommand(verb),
+        ]),
+      )
+      : {}),
+
+    ...(spec.resume
+      ? {
+        [`${spec.noun} resume`]: defineCommand({
+          path: [spec.noun, "resume"],
+          usage: `pbc ${spec.noun} resume [--name <name>] [--env <name>]`,
+          summary: `Resume a paused ${spec.label}.`,
+          details: `A Free ${spec.label} nobody uses for 30 days is ` +
+            `paused. Resuming starts it again. A pause for an unpaid ` +
+            `subscription ends when the subscription is paid.`,
+          needs: addressesToMutate,
+          args: [positional],
+          flags: {
+            name: str({
+              description: `Which ${spec.label}. Asked for when omitted.`,
+            }),
+            id: idFlag,
+            env: envFlag,
+          },
+          run: async (input, ctx) => {
+            const { client, found } = await resolveOne(ctx, input, {
+              needs: addressesToMutate,
+            });
+            const res = await client.pbApi(
+              `/api/${spec.kind}/${found.id}/resume`,
+              {},
+            );
+            if (!res.ok) throw await httpError(res, "Resume");
+            emit(ctx.flags.json, { ok: true }, `OK: resuming ${found.name}.`);
+            return 0;
+          },
+        }),
+      }
       : {}),
 
     ...(spec.access

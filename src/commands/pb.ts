@@ -22,7 +22,7 @@ import {
 } from "./pb-preview.ts";
 import { pocketbaseMember, previewUrl } from "../clients/previews.ts";
 import { printResult, renderTable } from "../ui/output.ts";
-import { canPrompt, prompt } from "../ui/prompt.ts";
+import { canPrompt, confirm, prompt } from "../ui/prompt.ts";
 import { resolveProject } from "../resolve/project.ts";
 import type { BuildConfig } from "../config.ts";
 import {
@@ -1270,14 +1270,16 @@ new instances on a paid plan start with it on, syncing every 5 minutes.`,
       path: ["pocketbase", "continuous-backup", "interval"],
       needs: ["target:pocketbases", { explicit: true }],
       usage:
-        "pbc pocketbase continuous-backup interval [--name <instance>] <5m|1m|1s>",
+        "pbc pocketbase continuous-backup interval [--name <instance>] [--yes] <5m|1m|1s>",
       summary: "Change how often continuous backup syncs an instance.",
       details: `5m is included with a paid plan. 1m costs $5/month and 1s
 $15/month per instance. 5m and 1m keep a 7-day restore window; 1s keeps 30
-days. A paid tier charges a prorated amount now and applies once paid; if the
-charge needs confirmation, the command prints its payment link. While an
-earlier invoice is unpaid, it prints that invoice's link and changes nothing;
-pay it, then run the command again.`,
+days. A paid tier asks for confirmation first (pass --yes when there is no
+terminal), then charges for the rest of the billing period at once; switching
+back later credits the unused time to the next invoice. If the card needs
+extra confirmation, the command prints the payment link. While an earlier
+invoice is unpaid, it prints that invoice's link and changes nothing; pay it,
+then run the command again.`,
       args: [{
         name: "interval",
         required: true,
@@ -1298,6 +1300,21 @@ pay it, then run the command again.`,
         const { client, found } = await resolveOne(ctx, input, {
           args: ctx.args.slice(1),
         });
+        const requested = BACKUP_INTERVALS[interval];
+        if (
+          interval !== DEFAULT_BACKUP_INTERVAL &&
+          !await confirm(
+            `Back up ${found.name} ${requested.label} for ${requested.price}? You pay for the rest of this billing period today.`,
+            {
+              noInput: ctx.flags.noInput || ctx.flags.json,
+              yes: ctx.flags.yes,
+              io: deps.io,
+            },
+          )
+        ) {
+          console.error("Aborted.");
+          return 0;
+        }
         const res = await client.ext(
           "/api/pocketbases/continuous-backup/interval",
           { pocketbaseId: found.id, interval },

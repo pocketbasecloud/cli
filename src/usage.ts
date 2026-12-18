@@ -354,6 +354,140 @@ export const COMMANDS: Record<string, CommandSpec> = {
       }
     ]
   },
+  "pocketbase subdomain status": {
+    "usage": "pbc pocketbase subdomain status [--name <name>] [--env <name>]",
+    "summary": "Show its free subdomain and how many the account has left.",
+    "needs": [
+      "target:pocketbases"
+    ],
+    "args": [],
+    "flags": [
+      {
+        "name": "name",
+        "type": "string",
+        "required": false,
+        "description": "Which PocketBase. Asked for when omitted."
+      },
+      {
+        "name": "id",
+        "type": "string",
+        "required": false,
+        "description": "The instance's id, alternative to --name."
+      },
+      {
+        "name": "env",
+        "type": "string",
+        "required": false,
+        "description": "Which pbc.json environment to target."
+      }
+    ]
+  },
+  "pocketbase subdomain claim": {
+    "usage": "pbc pocketbase subdomain claim <subdomain> --name <name> [--env <name>]",
+    "summary": "Claim a free subdomain, such as my-shop.pbcloud.app.",
+    "needs": [
+      "target:pocketbases",
+      {
+        "explicit": true
+      }
+    ],
+    "args": [
+      {
+        "name": "subdomain",
+        "required": true,
+        "description": "3 to 40 lowercase letters, digits and hyphens"
+      }
+    ],
+    "flags": [
+      {
+        "name": "name",
+        "type": "string",
+        "required": false,
+        "description": "Which PocketBase. Asked for when omitted."
+      },
+      {
+        "name": "id",
+        "type": "string",
+        "required": false,
+        "description": "The instance's id, alternative to --name."
+      },
+      {
+        "name": "env",
+        "type": "string",
+        "required": false,
+        "description": "Which pbc.json environment to target."
+      }
+    ]
+  },
+  "pocketbase subdomain release": {
+    "usage": "pbc pocketbase subdomain release [--name <name>] [--env <name>]",
+    "summary": "Release its free subdomain so the name can be used elsewhere.",
+    "needs": [
+      "target:pocketbases",
+      {
+        "explicit": true
+      }
+    ],
+    "args": [],
+    "flags": [
+      {
+        "name": "name",
+        "type": "string",
+        "required": false,
+        "description": "Which PocketBase. Asked for when omitted."
+      },
+      {
+        "name": "id",
+        "type": "string",
+        "required": false,
+        "description": "The instance's id, alternative to --name."
+      },
+      {
+        "name": "env",
+        "type": "string",
+        "required": false,
+        "description": "Which pbc.json environment to target."
+      }
+    ]
+  },
+  "pocketbase resume": {
+    "usage": "pbc pocketbase resume [--name <name>] [--env <name>]",
+    "summary": "Resume a paused PocketBase.",
+    "details": "A Free PocketBase nobody uses for 30 days is paused. Resuming starts it again. A pause for an unpaid subscription ends when the subscription is paid.",
+    "needs": [
+      "target:pocketbases",
+      {
+        "explicit": true
+      }
+    ],
+    "args": [
+      {
+        "name": "name",
+        "required": false,
+        "description": "Positional name, alternative to --name/--id"
+      }
+    ],
+    "flags": [
+      {
+        "name": "name",
+        "type": "string",
+        "required": false,
+        "description": "Which PocketBase. Asked for when omitted."
+      },
+      {
+        "name": "id",
+        "type": "string",
+        "required": false,
+        "description": "The instance's id, alternative to --name."
+      },
+      {
+        "name": "env",
+        "type": "string",
+        "required": false,
+        "description": "Which pbc.json environment to target."
+      }
+    ]
+  },
   "website ls": {
     "usage": "pbc website ls",
     "summary": "List websites in a project.",
@@ -635,6 +769,140 @@ export const COMMANDS: Record<string, CommandSpec> = {
         "name": "name",
         "type": "string",
         "required": true,
+        "description": "Which website. Asked for when omitted."
+      },
+      {
+        "name": "id",
+        "type": "string",
+        "required": false,
+        "description": "The site's id, alternative to --name."
+      },
+      {
+        "name": "env",
+        "type": "string",
+        "required": false,
+        "description": "Which pbc.json environment to target."
+      }
+    ]
+  },
+  "website subdomain status": {
+    "usage": "pbc website subdomain status [--name <name>] [--env <name>]",
+    "summary": "Show its free subdomain and how many the account has left.",
+    "needs": [
+      "target:frontends"
+    ],
+    "args": [],
+    "flags": [
+      {
+        "name": "name",
+        "type": "string",
+        "required": false,
+        "description": "Which website. Asked for when omitted."
+      },
+      {
+        "name": "id",
+        "type": "string",
+        "required": false,
+        "description": "The site's id, alternative to --name."
+      },
+      {
+        "name": "env",
+        "type": "string",
+        "required": false,
+        "description": "Which pbc.json environment to target."
+      }
+    ]
+  },
+  "website subdomain claim": {
+    "usage": "pbc website subdomain claim <subdomain> --name <name> [--env <name>]",
+    "summary": "Claim a free subdomain, such as my-shop.pbcloud.app.",
+    "needs": [
+      "target:frontends",
+      {
+        "explicit": true
+      }
+    ],
+    "args": [
+      {
+        "name": "subdomain",
+        "required": true,
+        "description": "3 to 40 lowercase letters, digits and hyphens"
+      }
+    ],
+    "flags": [
+      {
+        "name": "name",
+        "type": "string",
+        "required": false,
+        "description": "Which website. Asked for when omitted."
+      },
+      {
+        "name": "id",
+        "type": "string",
+        "required": false,
+        "description": "The site's id, alternative to --name."
+      },
+      {
+        "name": "env",
+        "type": "string",
+        "required": false,
+        "description": "Which pbc.json environment to target."
+      }
+    ]
+  },
+  "website subdomain release": {
+    "usage": "pbc website subdomain release [--name <name>] [--env <name>]",
+    "summary": "Release its free subdomain so the name can be used elsewhere.",
+    "needs": [
+      "target:frontends",
+      {
+        "explicit": true
+      }
+    ],
+    "args": [],
+    "flags": [
+      {
+        "name": "name",
+        "type": "string",
+        "required": false,
+        "description": "Which website. Asked for when omitted."
+      },
+      {
+        "name": "id",
+        "type": "string",
+        "required": false,
+        "description": "The site's id, alternative to --name."
+      },
+      {
+        "name": "env",
+        "type": "string",
+        "required": false,
+        "description": "Which pbc.json environment to target."
+      }
+    ]
+  },
+  "website resume": {
+    "usage": "pbc website resume [--name <name>] [--env <name>]",
+    "summary": "Resume a paused website.",
+    "details": "A Free website nobody uses for 30 days is paused. Resuming starts it again. A pause for an unpaid subscription ends when the subscription is paid.",
+    "needs": [
+      "target:frontends",
+      {
+        "explicit": true
+      }
+    ],
+    "args": [
+      {
+        "name": "name",
+        "required": false,
+        "description": "Positional name, alternative to --name/--id"
+      }
+    ],
+    "flags": [
+      {
+        "name": "name",
+        "type": "string",
+        "required": false,
         "description": "Which website. Asked for when omitted."
       },
       {
@@ -1099,6 +1367,102 @@ export const COMMANDS: Record<string, CommandSpec> = {
         "name": "name",
         "type": "string",
         "required": true,
+        "description": "Which service. Asked for when omitted."
+      },
+      {
+        "name": "id",
+        "type": "string",
+        "required": false,
+        "description": "The service's id, alternative to --name."
+      },
+      {
+        "name": "env",
+        "type": "string",
+        "required": false,
+        "description": "Which pbc.json environment to target."
+      }
+    ]
+  },
+  "service subdomain status": {
+    "usage": "pbc service subdomain status [--name <name>] [--env <name>]",
+    "summary": "Show its free subdomain and how many the account has left.",
+    "needs": [
+      "target:backends"
+    ],
+    "args": [],
+    "flags": [
+      {
+        "name": "name",
+        "type": "string",
+        "required": false,
+        "description": "Which service. Asked for when omitted."
+      },
+      {
+        "name": "id",
+        "type": "string",
+        "required": false,
+        "description": "The service's id, alternative to --name."
+      },
+      {
+        "name": "env",
+        "type": "string",
+        "required": false,
+        "description": "Which pbc.json environment to target."
+      }
+    ]
+  },
+  "service subdomain claim": {
+    "usage": "pbc service subdomain claim <subdomain> --name <name> [--env <name>]",
+    "summary": "Claim a free subdomain, such as my-shop.pbcloud.app.",
+    "needs": [
+      "target:backends",
+      {
+        "explicit": true
+      }
+    ],
+    "args": [
+      {
+        "name": "subdomain",
+        "required": true,
+        "description": "3 to 40 lowercase letters, digits and hyphens"
+      }
+    ],
+    "flags": [
+      {
+        "name": "name",
+        "type": "string",
+        "required": false,
+        "description": "Which service. Asked for when omitted."
+      },
+      {
+        "name": "id",
+        "type": "string",
+        "required": false,
+        "description": "The service's id, alternative to --name."
+      },
+      {
+        "name": "env",
+        "type": "string",
+        "required": false,
+        "description": "Which pbc.json environment to target."
+      }
+    ]
+  },
+  "service subdomain release": {
+    "usage": "pbc service subdomain release [--name <name>] [--env <name>]",
+    "summary": "Release its free subdomain so the name can be used elsewhere.",
+    "needs": [
+      "target:backends",
+      {
+        "explicit": true
+      }
+    ],
+    "args": [],
+    "flags": [
+      {
+        "name": "name",
+        "type": "string",
+        "required": false,
         "description": "Which service. Asked for when omitted."
       },
       {
@@ -1602,9 +1966,9 @@ export const COMMANDS: Record<string, CommandSpec> = {
     ]
   },
   "pocketbase continuous-backup interval": {
-    "usage": "pbc pocketbase continuous-backup interval [--name <instance>] <5m|1m|1s>",
+    "usage": "pbc pocketbase continuous-backup interval [--name <instance>] [--yes] <5m|1m|1s>",
     "summary": "Change how often continuous backup syncs an instance.",
-    "details": "5m is included with a paid plan. 1m costs $5/month and 1s\n$15/month per instance. 5m and 1m keep a 7-day restore window; 1s keeps 30\ndays. A paid tier charges a prorated amount now and applies once paid; if the\ncharge needs confirmation, the command prints its payment link. While an\nearlier invoice is unpaid, it prints that invoice's link and changes nothing;\npay it, then run the command again.",
+    "details": "5m is included with a paid plan. 1m costs $5/month and 1s\n$15/month per instance. 5m and 1m keep a 7-day restore window; 1s keeps 30\ndays. A paid tier asks for confirmation first (pass --yes when there is no\nterminal), then charges for the rest of the billing period at once; switching\nback later credits the unused time to the next invoice. If the card needs\nextra confirmation, the command prints the payment link. While an earlier\ninvoice is unpaid, it prints that invoice's link and changes nothing; pay it,\nthen run the command again.",
     "needs": [
       "target:pocketbases",
       {
@@ -2480,7 +2844,7 @@ export const COMMANDS: Record<string, CommandSpec> = {
   "pocketbase move": {
     "usage": "pbc pocketbase move (<name>|--name <name>|--id <id>) [--to <compute id>] [--no-wait] [--yes] [--env <name>]",
     "summary": "Move an instance to another compute.",
-    "details": "After a plan upgrade an instance keeps running where it was created;\nmoving it takes it to the compute the plan includes. On Pro, an instance can\nalso move between your computes, for example to keep busy instances apart\nfrom quiet ones. Moving copies its data, users, hooks and settings. It is\noffline while the data is copied: usually under a minute, longer for a large\ndatabase.\n\nIts old address keeps working and forwards to the new one, so apps can be\nupdated when convenient. The stopped previous copy stays until you delete it\nwith `pbc pocketbase previous-copy rm`.",
+    "details": "After a plan upgrade an instance keeps running where it was created;\nmoving it takes it to the compute the plan includes. On Pro, an instance can\nalso move between your computes, for example to keep busy instances apart\nfrom quiet ones. Moving copies its data, users, hooks and settings. It is\noffline while the data is copied: usually under a minute, longer for a large\ndatabase.\n\nIts address usually stays the same. When it can't, the old address keeps\nworking and forwards to the new one.",
     "needs": [
       "target:pocketbases",
       {
@@ -2524,44 +2888,6 @@ export const COMMANDS: Record<string, CommandSpec> = {
         "type": "boolean",
         "required": false,
         "description": "Start the move and return without waiting for it."
-      }
-    ]
-  },
-  "pocketbase previous-copy rm": {
-    "usage": "pbc pocketbase previous-copy rm (<name>|--name <name>|--id <id>) [--yes] [--env <name>]",
-    "summary": "Delete the copy a move left behind and stop its old address.",
-    "details": "A moved instance keeps its stopped previous copy, and the old address\nforwards to the new one while that copy exists. Deleting it stops the\nforwarding: apps and links that still use the old address will fail.",
-    "needs": [
-      "target:pocketbases",
-      {
-        "explicit": true
-      }
-    ],
-    "args": [
-      {
-        "name": "name",
-        "required": false,
-        "description": "Positional name, alternative to --name/--id"
-      }
-    ],
-    "flags": [
-      {
-        "name": "name",
-        "type": "string",
-        "required": false,
-        "description": "Which instance. Asked for when omitted."
-      },
-      {
-        "name": "id",
-        "type": "string",
-        "required": false,
-        "description": "The instance's id, alternative to --name."
-      },
-      {
-        "name": "env",
-        "type": "string",
-        "required": false,
-        "description": "Which pbc.json environment to target."
       }
     ]
   },
@@ -4047,7 +4373,7 @@ export const COMMANDS: Record<string, CommandSpec> = {
   "website deploy": {
     "usage": "pbc website deploy [--name <name>|--new <name>] [flags]",
     "summary": "Build, package, and deploy a static site.",
-    "details": "Runs the build command, zips the output directory, and uploads it. Both\ncome from the \"build\" block in pbc.json, inferred from the directory\n(vite/svelte/angular/next config, package.json build script) and written\nthere on the first deploy.\n\nWith --source, the directory's source is uploaded instead (without\nnode_modules, .git, .env files or the build output) and the platform runs the\nbuild. The source is kept, so pbc website revisions and pbc website pull work\non it and it can be edited from the portal or an AI assistant. A Next.js app\nwith a server is a service: deploy it with pbc service deploy.\n\nWebsites have no cloud env store — build-time variables are baked into the\nbundle, so there is no --env-file flag here.\n\nA site is served from an address the platform assigns and never changes:\n<id>.<compute>.pocketbasecloud.com. To put a domain of your own in front of\nit, use pbc website domain add.",
+    "details": "Runs the build command, zips the output directory, and uploads it. Both\ncome from the \"build\" block in pbc.json, inferred from the directory\n(vite/svelte/angular/next config, package.json build script) and written\nthere on the first deploy.\n\nWith --source, the directory's source is uploaded instead (without\nnode_modules, .git, .env files or the build output) and the platform runs the\nbuild. The source is kept, so pbc website revisions and pbc website pull work\non it and it can be edited from the portal or an AI assistant. A Next.js app\nwith a server is a service: deploy it with pbc service deploy.\n\nWebsites have no cloud env store — build-time variables are baked into the\nbundle, so there is no --env-file flag here.\n\nA site is served from an address the platform assigns and never changes:\n<id>.<compute>.pbcloud.app (older sites: <id>.<compute>.pocketbasecloud.com).\nTo put a domain of your own in front of it, use pbc website domain add.",
     "needs": [
       "target:frontends",
       {

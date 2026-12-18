@@ -86,6 +86,11 @@ export async function resolveProject(ctx: ResolveCtx): Promise<Project> {
       { code: "NO_TARGET", hint: "pbc project create <name>" },
     );
   }
+  if (projects.length === 1) {
+    const [only] = projects;
+    ctx.log?.(`Project: ${only.name} (${only.id}) — your only project`);
+    return only;
+  }
   const promptOpts = { noInput: ctx.noInput, io: ctx.io };
   if (!canPrompt(promptOpts)) {
     throw new CliError(

@@ -762,7 +762,7 @@ Deno.test("pb continuous-backup interval posts the new interval", async () => {
     )["pocketbase continuous-backup interval"]
       .run({ name: "db1" }, {
         args: ["1s"],
-        flags: flags({ project: p.id, json: false }),
+        flags: flags({ project: p.id, json: false, yes: true }),
       });
     assertEquals(code, 0);
   } finally {
@@ -773,6 +773,50 @@ Deno.test("pb continuous-backup interval posts the new interval", async () => {
     { pocketbaseId: resource.id, interval: "1s" },
   ]);
   assertStringIncludes(log.lines.join("\n"), "every second ($15/month)");
+});
+
+Deno.test("pb continuous-backup interval refuses a paid tier without confirmation", async () => {
+  const client = createMockCloudClient();
+  const p = await client.createProject("app");
+  await client.createResource("pocketbases", { name: "db1", project: p.id });
+  const { d } = deps(client);
+  await assertRejects(
+    () =>
+      makePbCommands(d)["pocketbase continuous-backup interval"].run({
+        name: "db1",
+      }, {
+        args: ["1m"],
+        flags: flags({ project: p.id, yes: false }),
+      }),
+    CliError,
+    "Pass --yes",
+  );
+  assertEquals(client.calls.ext.length, 0);
+});
+
+Deno.test("pb continuous-backup interval switches to the included tier without asking", async () => {
+  const client = createMockCloudClient();
+  const p = await client.createProject("app");
+  const resource = await client.createResource("pocketbases", {
+    name: "db1",
+    project: p.id,
+  });
+  const { d } = deps(client);
+  const log = captureLog();
+  try {
+    const code = await makePbCommands(d)["pocketbase continuous-backup interval"]
+      .run({ name: "db1" }, {
+        args: ["5m"],
+        flags: flags({ project: p.id, yes: false }),
+      });
+    assertEquals(code, 0);
+  } finally {
+    log.restore();
+  }
+  assertEquals(client.calls.ext.at(-1), [
+    "/api/pocketbases/continuous-backup/interval",
+    { pocketbaseId: resource.id, interval: "5m" },
+  ]);
 });
 
 Deno.test("pb continuous-backup interval rejects an unknown interval", async () => {
@@ -817,7 +861,7 @@ Deno.test("pb continuous-backup interval points to payment when Stripe needs it"
         name: "db1",
       }, {
         args: ["1m"],
-        flags: flags({ project: p.id }),
+        flags: flags({ project: p.id, yes: true }),
       }),
     CliError,
   );

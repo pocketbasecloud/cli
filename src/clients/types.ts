@@ -22,6 +22,7 @@ export type Resource = {
   subdomain?: string;
   custom_domain?: string;
   custom_domain_status?: string;
+  readable_name?: string;
   access?: string;
   accessEmails?: string[] | null;
   runtimeFlags?: Record<string, boolean | number | string>;
@@ -29,8 +30,6 @@ export type Resource = {
   location?: string;
   computeLocation?: string;
   computeShared?: boolean;
-  previousDomain?: string;
-  movedAt?: string;
 };
 
 export type Org = {
