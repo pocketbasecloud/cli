@@ -892,7 +892,7 @@ Deno.test("pb continuous-backup enable posts the instance id", async () => {
   ]);
 });
 
-Deno.test("pb continuous-backup disable posts the instance id", async () => {
+Deno.test("pb continuous-backup disable asks first, then posts the instance id", async () => {
   const client = createMockCloudClient();
   const p = await client.createProject("app");
   const resource = await client.createResource("pocketbases", {
@@ -900,12 +900,16 @@ Deno.test("pb continuous-backup disable posts the instance id", async () => {
     project: p.id,
   });
   const { d } = deps(client);
-  await makePbCommands(d)["pocketbase continuous-backup disable"].run({
-    name: "db1",
-  }, {
-    args: [],
-    flags: flags({ project: p.id }),
-  });
+  const disable = (yes: boolean) =>
+    makePbCommands(d)["pocketbase continuous-backup disable"].run({
+      name: "db1",
+    }, {
+      args: [],
+      flags: flags({ project: p.id, noInput: true, yes }),
+    });
+  await assertRejects(() => disable(false), CliError, "Pass --yes");
+  assertEquals(client.calls.ext, []);
+  await disable(true);
   assertEquals(client.calls.ext.at(-1), [
     "/api/pocketbases/continuous-backup/disable",
     { pocketbaseId: resource.id },

@@ -1,6 +1,9 @@
 const LOCAL_SIG = 0x04034b50;
 const CD_SIG = 0x02014b50;
 const EOCD_SIG = 0x06054b50;
+const ZIP_VERSION = 20;
+const MADE_BY_UNIX = (3 << 8) | ZIP_VERSION;
+const UNIX_FILE_ATTRIBUTES = 0o100644 * 0x10000;
 
 let crcTable: Uint32Array | null = null;
 
@@ -55,7 +58,7 @@ export async function writeZip(entries: ZipEntry[]): Promise<Uint8Array> {
     const local = new Uint8Array(30 + nameBytes.length + data.length);
     const lv = new DataView(local.buffer);
     lv.setUint32(0, LOCAL_SIG, true);
-    lv.setUint16(4, 20, true);
+    lv.setUint16(4, ZIP_VERSION, true);
     lv.setUint16(6, 0x0800, true);
     lv.setUint16(8, method, true);
     lv.setUint32(14, crc, true);
@@ -69,14 +72,15 @@ export async function writeZip(entries: ZipEntry[]): Promise<Uint8Array> {
     const central = new Uint8Array(46 + nameBytes.length);
     const cv = new DataView(central.buffer);
     cv.setUint32(0, CD_SIG, true);
-    cv.setUint16(4, 20, true);
-    cv.setUint16(6, 20, true);
+    cv.setUint16(4, MADE_BY_UNIX, true);
+    cv.setUint16(6, ZIP_VERSION, true);
     cv.setUint16(8, 0x0800, true);
     cv.setUint16(10, method, true);
     cv.setUint32(16, crc, true);
     cv.setUint32(20, data.length, true);
     cv.setUint32(24, e.body.length, true);
     cv.setUint16(28, nameBytes.length, true);
+    cv.setUint32(38, UNIX_FILE_ATTRIBUTES, true);
     cv.setUint32(42, offset, true);
     central.set(nameBytes, 46);
     centrals.push(central);

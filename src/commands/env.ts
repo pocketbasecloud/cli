@@ -361,7 +361,8 @@ export function makeEnvCommands(deps: CloudCmdDeps): Record<string, Command> {
 
     "env rm": defineCommand({
       path: ["env", "rm"],
-      usage: `pbc env rm KEY --target ${ENV_NOUNS.join("|")} --name <n> [--env <name>]`,
+      usage:
+        `pbc env rm KEY --target ${ENV_NOUNS.join("|")} --name <n> [--yes] [--env <name>]`,
       summary: "Remove an environment variable.",
       args: [{ name: "KEY", required: true }],
       flags: {
@@ -379,6 +380,18 @@ export function makeEnvCommands(deps: CloudCmdDeps): Record<string, Command> {
         }
         const { client, targetId, isFrontend, type, noun } =
           await resolveVarTarget(ctx, input, true);
+        if (
+          !await confirm(
+            `Remove ${key} from this ${noun}? Its value cannot be brought back.`,
+            {
+              noInput: ctx.flags.noInput || ctx.flags.json,
+              yes: ctx.flags.yes,
+            },
+          )
+        ) {
+          console.error("Aborted.");
+          return 0;
+        }
         if (isFrontend) {
           const { [key]: removed, ...rest } = await readBuildEnv(
             client,

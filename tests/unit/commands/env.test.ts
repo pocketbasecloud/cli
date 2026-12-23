@@ -502,7 +502,7 @@ Deno.test("env rm of a variable the platform did not have says it was not set", 
     () =>
       cmds["env rm"].run(
         { target: "backend", name: "api" },
-        { args: ["REG_NOPE"], flags },
+        { args: ["REG_NOPE"], flags: { ...flags, yes: true } },
       ),
     CliError,
     "REG_NOPE is not set on this service.",
@@ -519,7 +519,7 @@ Deno.test("env rm of a variable the platform had succeeds", async () => {
   );
   const code = await cmds["env rm"].run(
     { target: "backend", name: "api" },
-    { args: ["A"], flags },
+    { args: ["A"], flags: { ...flags, yes: true } },
   );
   assertEquals(code, 0);
 });
@@ -553,11 +553,25 @@ Deno.test("env set --target frontend merges into the frontend's buildEnv", async
   assertEquals(client.calls.ext, []);
 });
 
+Deno.test("env rm asks first, and --yes answers", async () => {
+  const { client, cmds, flags } = await frontendEnvFixture({ VITE_A: "1" });
+  await assertRejects(
+    () =>
+      cmds["env rm"].run(
+        { target: "frontend", name: "site" },
+        { args: ["VITE_A"], flags: { ...flags, noInput: true, yes: false } },
+      ),
+    CliError,
+    "Pass --yes",
+  );
+  assertEquals(client.calls.updateResource, []);
+});
+
 Deno.test("env rm --target frontend drops the key and clears an empty buildEnv", async () => {
   const { client, cmds, fe, flags } = await frontendEnvFixture({ VITE_A: "1" });
   await cmds["env rm"].run(
     { target: "frontend", name: "site" },
-    { args: ["VITE_A"], flags },
+    { args: ["VITE_A"], flags: { ...flags, yes: true } },
   );
   assertEquals(client.calls.updateResource, [["frontends", fe.id, {
     buildEnv: null,
@@ -624,7 +638,7 @@ Deno.test("env rm --target frontend on a variable that is not set fails without 
   const err = await assertRejects(() =>
     cmds["env rm"].run(
       { target: "frontend", name: "site" },
-      { args: ["VITE_MISSING"], flags },
+      { args: ["VITE_MISSING"], flags: { ...flags, yes: true } },
     )
   );
   assertEquals((err as CliError).code, "NOT_FOUND");

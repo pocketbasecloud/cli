@@ -1367,7 +1367,8 @@ then run the command again.`,
     "pocketbase continuous-backup disable": defineCommand({
       path: ["pocketbase", "continuous-backup", "disable"],
       needs: ["target:pocketbases", { explicit: true }],
-      usage: "pbc pocketbase continuous-backup disable [--name <instance>]",
+      usage:
+        "pbc pocketbase continuous-backup disable [--name <instance>] [--yes]",
       summary:
         "Turn off continuous backup for an instance and delete its restore points.",
       args: [],
@@ -1378,6 +1379,19 @@ then run the command again.`,
       },
       run: async (input, ctx) => {
         const { client, found } = await resolveOne(ctx, input);
+        if (
+          !await confirm(
+            `Turn off continuous backup for ${found.name}? Every restore ` +
+              `point is deleted for good.`,
+            {
+              noInput: ctx.flags.noInput || ctx.flags.json,
+              yes: ctx.flags.yes,
+            },
+          )
+        ) {
+          console.error("Aborted.");
+          return 0;
+        }
         const res = await client.ext(
           "/api/pocketbases/continuous-backup/disable",
           { pocketbaseId: found.id },

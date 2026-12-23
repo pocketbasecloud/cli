@@ -50,3 +50,24 @@ Deno.test("writeZip produces an archive that reports missing entries", async () 
   const zip = await writeZip([{ name: "a.txt", body: enc("a") }]);
   await assertRejects(() => extractEntry(zip, "b.txt"), Error, "not found");
 });
+
+Deno.test({
+  name: "writeZip keeps accented names when the server unpacks them",
+  ignore: Deno.build.os === "windows",
+  async fn() {
+    const dir = await Deno.makeTempDir();
+    try {
+      const zip = await writeZip([{ name: "café/über.png", body: enc("png") }]);
+      await Deno.writeFile(`${dir}/a.zip`, zip);
+      const unpacked = await new Deno.Command("/usr/bin/unzip", {
+        args: ["-qq", `${dir}/a.zip`, "-d", `${dir}/out`],
+        env: { LC_ALL: "C.UTF-8" },
+      }).output();
+      assertEquals(unpacked.success, true);
+      const file = await Deno.stat(`${dir}/out/café/über.png`);
+      assertEquals(file.mode! & 0o777, 0o644 & ~Deno.umask());
+    } finally {
+      await Deno.remove(dir, { recursive: true });
+    }
+  },
+});

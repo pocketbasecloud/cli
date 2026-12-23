@@ -2011,7 +2011,7 @@ export const COMMANDS: Record<string, CommandSpec> = {
     ]
   },
   "pocketbase continuous-backup disable": {
-    "usage": "pbc pocketbase continuous-backup disable [--name <instance>]",
+    "usage": "pbc pocketbase continuous-backup disable [--name <instance>] [--yes]",
     "summary": "Turn off continuous backup for an instance and delete its restore points.",
     "needs": [
       "target:pocketbases",
@@ -4900,7 +4900,7 @@ export const COMMANDS: Record<string, CommandSpec> = {
     ]
   },
   "env rm": {
-    "usage": "pbc env rm KEY --target pocketbase|website|service --name <n> [--env <name>]",
+    "usage": "pbc env rm KEY --target pocketbase|website|service --name <n> [--yes] [--env <name>]",
     "summary": "Remove an environment variable.",
     "args": [
       {
