@@ -1792,7 +1792,7 @@ export const COMMANDS: Record<string, CommandSpec> = {
         "name": "pb-version",
         "type": "string",
         "required": false,
-        "description": "PocketBase release; defaults to pocketbaseVersion in pbc.json."
+        "description": "PocketBase release for a new instance; defaults to pocketbaseVersion in pbc.json."
       },
       {
         "name": "skip-build",
@@ -2888,6 +2888,56 @@ export const COMMANDS: Record<string, CommandSpec> = {
         "type": "boolean",
         "required": false,
         "description": "Start the move and return without waiting for it."
+      }
+    ]
+  },
+  "pocketbase update": {
+    "usage": "pbc pocketbase update (<name>|--name <name>|--id <id>) [--pb-version <version>] [--no-wait] [--yes] [--env <name>]",
+    "summary": "Update the PocketBase version of an instance.",
+    "details": "The new version first starts with a copy of the instance's data, hooks and\nmigrations. If that fails, nothing changes and the line PocketBase failed\nwith is printed. Otherwise the instance switches: it is offline while its\ndatabase is copied, usually under a minute. If it does not start on the new\nversion, the earlier one and its data come back by themselves.\n\nAn instance is never updated by itself, and it cannot go back to an older\nversion afterwards.",
+    "needs": [
+      "target:pocketbases",
+      {
+        "explicit": true
+      }
+    ],
+    "args": [
+      {
+        "name": "name",
+        "required": false,
+        "description": "Positional name, alternative to --name/--id"
+      }
+    ],
+    "flags": [
+      {
+        "name": "name",
+        "type": "string",
+        "required": false,
+        "description": "Which instance. Asked for when omitted."
+      },
+      {
+        "name": "id",
+        "type": "string",
+        "required": false,
+        "description": "The instance's id, alternative to --name."
+      },
+      {
+        "name": "env",
+        "type": "string",
+        "required": false,
+        "description": "Which pbc.json environment to target."
+      },
+      {
+        "name": "pb-version",
+        "type": "string",
+        "required": false,
+        "description": "PocketBase release to update to. Asked for when omitted."
+      },
+      {
+        "name": "no-wait",
+        "type": "boolean",
+        "required": false,
+        "description": "Start the update and return without waiting for it."
       }
     ]
   },
@@ -4565,7 +4615,7 @@ export const COMMANDS: Record<string, CommandSpec> = {
   "deploy": {
     "usage": "pbc deploy [pocketbase|website|service] [<name>] [flags]",
     "summary": "Deploy this directory, detecting what kind of resource it is.",
-    "details": "Works out whether the directory holds a PocketBase instance, a\nwebsite, or a service, then runs that kind's deploy — `pbc pocketbase deploy`,\n`pbc website deploy`, or `pbc service deploy`. Every flag those commands\naccept works here and is passed straight through.\n\nThe first of these that applies decides:\n\n  1. The \"kind\" recorded in pbc.json by a previous deploy — never re-guessed.\n  2. pb_hooks/, pb_migrations/, or pb_public/ — a PocketBase instance.\n  3. next.config.*: \"output\": \"export\" is a static site, anything else a service.\n  4. vite / svelte / vue config, or angular.json — a website.\n  5. deno.json(c) — a service.\n  6. package.json dependencies, then its scripts: a server dep or a \"start\"\n     script is a service; a bundler dep or a lone \"build\" script a website.\n  7. index.html in the directory or public/, dist/, build/, or out/ — a website.\n\nThe detected kind and the file that decided it are printed before the deploy\nruns. A leading kind word overrides the detection outright:\n\n  pbc deploy service            # deploy as a service, whatever is here\n  pbc deploy website web        # …and redeploy the existing \"web\"\n\nEnv vars are pushed only from the dotenv file each environment names —\nnothing by default. The first deploy of an environment asks which file (or\nnone) and records it in pbc.json. Pushing merges, keeping cloud-only keys;\n--delete-missing makes the file the whole truth, and --skip-env pushes\nnothing this run. An unchanged file is not re-uploaded without --force-env.\n\nWhen nothing in the directory points either way you are asked on a terminal;\nunder --no-input or --json you get an error naming the three explicit\ncommands.",
+    "details": "Works out whether the directory holds a PocketBase instance, a\nwebsite, or a service, then runs that kind's deploy — `pbc pocketbase deploy`,\n`pbc website deploy`, or `pbc service deploy`. Every flag those commands\naccept works here and is passed straight through.\n\nThe first of these that applies decides:\n\n  1. The \"kind\" recorded in pbc.json by a previous deploy — never re-guessed.\n  2. pb_hooks/, pb_migrations/, or pb_public/ — a PocketBase instance.\n  3. next.config.*: \"output\": \"export\" is a static site, anything else a service.\n  4. astro.config.* — a website, or a service when its \"start\" script runs a\n     server (@astrojs/node, node server.js).\n  5. vite / svelte / vue config, or angular.json — a website.\n  6. deno.json(c) — a service.\n  7. package.json dependencies, then its scripts: a server dep or a \"start\"\n     script is a service; a bundler dep or a lone \"build\" script a website.\n  8. index.html in the directory or public/, dist/, build/, or out/ — a website.\n\nThe detected kind and the file that decided it are printed before the deploy\nruns. A leading kind word overrides the detection outright:\n\n  pbc deploy service            # deploy as a service, whatever is here\n  pbc deploy website web        # …and redeploy the existing \"web\"\n\nEnv vars are pushed only from the dotenv file each environment names —\nnothing by default. The first deploy of an environment asks which file (or\nnone) and records it in pbc.json. Pushing merges, keeping cloud-only keys;\n--delete-missing makes the file the whole truth, and --skip-env pushes\nnothing this run. An unchanged file is not re-uploaded without --force-env.\n\nWhen nothing in the directory points either way you are asked on a terminal;\nunder --no-input or --json you get an error naming the three explicit\ncommands.",
     "args": [
       {
         "name": "kind",
@@ -4626,7 +4676,7 @@ export const COMMANDS: Record<string, CommandSpec> = {
         "name": "pb-version",
         "type": "string",
         "required": false,
-        "description": "PocketBase release; defaults to pocketbaseVersion in pbc.json."
+        "description": "PocketBase release for a new instance; defaults to pocketbaseVersion in pbc.json."
       },
       {
         "name": "skip-build",

@@ -13,6 +13,7 @@ import { KINDS } from "../kinds.ts";
 export type KindGuess = {
   kind: ResourceKind;
   reason: string;
+  earlierKind?: ResourceKind;
 };
 
 export function kindDisplay(kind: ResourceKind): string {
@@ -24,6 +25,9 @@ export function kindCommand(kind: ResourceKind): string {
 }
 
 const PB_DIRS = ["pb_hooks", "pb_migrations", "pb_public"];
+
+const ASTRO = "astro";
+const ASTRO_CONFIG_STEM = "astro.config";
 
 const FRONTEND_CONFIG_STEMS = [
   "vite.config",
@@ -61,6 +65,12 @@ const INDEX_HTML_DIRS = ["", "public", "dist", "build", "out"];
 const SERVER_START_SCRIPT =
   /(?:^|[\s;&|])(?:node|nodemon|tsx|ts-node|bun)\s+(?:\S+\s+)*?([\w./-]+\.[cm]?[jt]s)(?=\s|$)/;
 const MAX_START_SCRIPT_CHARS = 1000;
+const ASTRO_NODE_ADAPTER = "@astrojs/node";
+const RUNS_PACKAGE_SCRIPT = /^(?:npm|pnpm|yarn|bun)\s+(?:run\s+)?([\w:.-]+)$/;
+const STARTS_ASTRO =
+  /^(?:(?:npx|bunx|npm|pnpm|yarn|bun|node|exec|dlx|run|cross-env|--\S*|\w+=\S*)\s+)*(?:\S*\/)?astro(?:\.m?js)?(?:\s[^&|]*)?$/;
+const STARTS_SERVER =
+  /(?:^|[\s"'])(?:node|nodemon|tsx|ts-node|deno|pm2|python3?|uvicorn|gunicorn|hypercorn|flask)\s|\.(?:[cm]?[jt]s|py|sh)(?=["'\s]|$)/;
 
 type PackageJson = {
   scripts?: Record<string, string>;
@@ -101,6 +111,45 @@ async function startedServerFile(
   return file && await exists(join(cwd, file)) ? file : undefined;
 }
 
+function lastCommand(script: unknown): string {
+  if (typeof script !== "string" || script.length > MAX_START_SCRIPT_CHARS) {
+    return "";
+  }
+  return script.split(/&&|;/).pop()?.trim() ?? "";
+}
+
+function astroRunsOwnServer(pkg: PackageJson): boolean {
+  if (!hasScript(pkg, "start")) return false;
+  if (dependsOn(pkg, [ASTRO_NODE_ADAPTER])) return true;
+  const start = lastCommand(pkg.scripts?.start);
+  const named = start.match(RUNS_PACKAGE_SCRIPT)?.[1];
+  const command = named ? lastCommand(pkg.scripts?.[named]) : start;
+  if (STARTS_ASTRO.test(command)) return false;
+  return STARTS_SERVER.test(command) ||
+    dependsOn(pkg, SERVER_DEPS) !== undefined;
+}
+
+function withoutAstro(pkg: PackageJson): PackageJson {
+  const { [ASTRO]: _dependency, ...dependencies } = pkg.dependencies ?? {};
+  const { [ASTRO]: _devDependency, ...devDependencies } = pkg.devDependencies ??
+    {};
+  return { ...pkg, dependencies, devDependencies };
+}
+
+async function astroKind(
+  cwd: string,
+  pkg: PackageJson,
+  evidence: string,
+): Promise<KindGuess> {
+  const guess: KindGuess = astroRunsOwnServer(pkg)
+    ? { kind: "backends", reason: `the start script beside ${evidence}` }
+    : { kind: "frontends", reason: evidence };
+  const earlierKind = (await detectProjectKind(cwd, withoutAstro(pkg)))?.kind;
+  return earlierKind && earlierKind !== guess.kind
+    ? { ...guess, earlierKind }
+    : guess;
+}
+
 async function boundKind(cwd: string): Promise<KindGuess | null> {
   const linked = (await readLinkFile(cwd))?.kind ??
     (await readOwnLinkFile(cwd)).kind;
@@ -133,6 +182,16 @@ export async function detectContentKind(
   }
 
   const pkg = await readPackageJson(cwd);
+  const astroConfig = pkg ? await findConfig(cwd, ASTRO_CONFIG_STEM) : null;
+  return pkg && astroConfig
+    ? await astroKind(cwd, pkg, astroConfig)
+    : await detectProjectKind(cwd, pkg);
+}
+
+async function detectProjectKind(
+  cwd: string,
+  pkg: PackageJson | null,
+): Promise<KindGuess | null> {
   const serverFile = pkg ? await startedServerFile(cwd, pkg) : undefined;
   if (serverFile) {
     return { kind: "backends", reason: `the start script runs ${serverFile}` };
@@ -162,6 +221,9 @@ export async function detectContentKind(
     const frontend = dependsOn(pkg, FRONTEND_DEPS);
     if (frontend) {
       return { kind: "frontends", reason: `${frontend} in package.json` };
+    }
+    if (dependsOn(pkg, [ASTRO])) {
+      return await astroKind(cwd, pkg, `${ASTRO} in package.json`);
     }
     if (hasScript(pkg, "start")) {
       return { kind: "backends", reason: "a start script in package.json" };

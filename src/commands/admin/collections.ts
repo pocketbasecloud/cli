@@ -5,6 +5,7 @@ import {
   str,
 } from "../../command.ts";
 import type { AdminCmdDeps } from "./deps.ts";
+import { warnIfOpened } from "./opened.ts";
 import { CliError } from "../../errors.ts";
 import { emit } from "../../envelope.ts";
 import { printResult } from "../../ui/output.ts";
@@ -103,6 +104,7 @@ export function makeCollectionsCommands(
         const body = arg.trimStart().startsWith("{")
           ? parseDefinition(arg)
           : { name: arg, type: input.type ?? "base" };
+        await warnIfOpened(client, [body]);
         const c = await client.createCollection(body);
         emit(ctx.flags.json, c, `Created collection ${c.name} (${c.id}).`);
         return 0;
@@ -132,6 +134,7 @@ export function makeCollectionsCommands(
         }
         const { client } = await deps.requireAdmin(ctx);
         const data = JSON.parse(json) as Record<string, unknown>;
+        await warnIfOpened(client, [{ key: name, ...data }]);
         const c = await client.updateCollection(name, data);
         emit(ctx.flags.json, c, `Updated ${c.name}.`);
         return 0;
@@ -228,6 +231,7 @@ export function makeCollectionsCommands(
             return 0;
           }
         }
+        await warnIfOpened(client, collections);
         await client.importCollections(collections, deleteMissing);
         emit(
           ctx.flags.json,

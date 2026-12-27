@@ -15,6 +15,7 @@ import type { Resource } from "../clients/types.ts";
 import { CliError, httpError } from "../errors.ts";
 import { emit } from "../envelope.ts";
 import { canPrompt, confirm, select } from "../ui/prompt.ts";
+import { publicAccessLines } from "./admin/opened.ts";
 import { makeResourceResolver } from "./resource.ts";
 import { ALL_KINDS, KINDS, type KindSpec } from "../kinds.ts";
 import {
@@ -434,6 +435,7 @@ export function planLines(
         member.message ? `: ${member.message}` : ""
       }`
     ),
+    ...publicAccessLines(changes.publicAccess).map((line) => `  ${line}`),
   ];
 }
 
@@ -1232,6 +1234,9 @@ shipped to an environment, it is kept so it can go on to live later.`,
             deploymentId: shipped?.deploymentId,
             kept,
             members,
+            ...(changes.publicAccess
+              ? { publicAccess: changes.publicAccess }
+              : {}),
           },
           shipLines(preview, changes.target.name, members, kept).join("\n"),
         );

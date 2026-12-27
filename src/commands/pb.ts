@@ -80,6 +80,7 @@ import {
   rememberRevision,
 } from "./revisions.ts";
 import { reportDeploymentLogs } from "./logs.ts";
+import { versionKeptNote } from "./pb-update.ts";
 import { makeResourceResolver } from "./resource.ts";
 import { KINDS } from "../kinds.ts";
 import { assertDeployableAs } from "../build/misdirected.ts";
@@ -376,12 +377,19 @@ async function reportHookResults(
     : sent - failures.length;
 }
 
+async function requestedVersion(
+  flagVersion: string | undefined,
+  cwd: string,
+): Promise<string | undefined> {
+  return flagVersion ?? (await readOwnLinkFile(cwd)).pocketbaseVersion;
+}
+
 async function resolveDeployVersion(
   flagVersion: string | undefined,
   cwd: string,
   deps: CloudCmdDeps,
 ): Promise<string> {
-  const pinned = flagVersion ?? (await readOwnLinkFile(cwd)).pocketbaseVersion;
+  const pinned = await requestedVersion(flagVersion, cwd);
   if (pinned) return pinned;
   try {
     return await resolveLatest({
@@ -713,7 +721,7 @@ merge and --delete-missing/--skip-env/--force-env rules.`,
         }),
         pbVersion: str({
           description:
-            "PocketBase release; defaults to pocketbaseVersion in pbc.json.",
+            "PocketBase release for a new instance; defaults to pocketbaseVersion in pbc.json.",
         }),
         skipBuild: bool({
           description: "Package without running the build command.",
@@ -1078,6 +1086,11 @@ merge and --delete-missing/--skip-env/--force-env rules.`,
                 "that follows."
               : nothingToDeployNote(cwd, false),
           );
+          const kept = versionKeptNote(
+            resource,
+            await requestedVersion(input.pbVersion, cwd),
+          );
+          if (kept) log(kept);
         } else if (bundle.empty) {
           log(nothingToDeployNote(cwd, true));
         }

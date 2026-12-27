@@ -4,6 +4,7 @@ import {
   defineCommand,
 } from "../../command.ts";
 import type { AdminCmdDeps } from "./deps.ts";
+import { warnIfOpened } from "./opened.ts";
 import { CliError } from "../../errors.ts";
 import { emit } from "../../envelope.ts";
 
@@ -85,10 +86,15 @@ export function makeRulesCommands(deps: AdminCmdDeps): Record<string, Command> {
             { code: "USAGE" });
         }
         const { client } = await deps.requireAdmin(ctx);
+        const publicAccess = await warnIfOpened(client, [{ key: name, ...data }]);
         await client.updateCollection(name, data);
         emit(
           ctx.flags.json,
-          { ok: true, updated: Object.keys(data) },
+          {
+            ok: true,
+            updated: Object.keys(data),
+            ...(publicAccess ? { publicAccess } : {}),
+          },
           `Updated rules on ${name}.`,
         );
         return 0;

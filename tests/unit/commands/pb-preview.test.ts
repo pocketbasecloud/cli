@@ -1484,6 +1484,48 @@ Deno.test("preview ship --to asks for the plan against that target, then ships t
   assertEquals(r.data.plan, PLAN.plan);
 });
 
+Deno.test("preview ship warns about newly public collections and still ships", async () => {
+  const message =
+    'Without signing in, anyone on the internet can list records in "posts".';
+  const publicAccess = {
+    checked: true,
+    findings: [{ collection: "posts", actions: ["list" as const], message }],
+  };
+  const { client, project } = await setup([FROM_STAGING], {
+    "/api/previews/changes": Response.json({
+      success: true,
+      data: { ...PLAN, publicAccess },
+    }),
+  });
+  const r = await run(
+    client,
+    "pocketbase preview ship",
+    { name: "db1", preview: "fix-login" },
+    project.id,
+  );
+  assertEquals(r.code, 0);
+  assertEquals(r.data.shipped, true);
+  assertEquals(r.data.publicAccess, publicAccess);
+  assertEquals(
+    planLines(FROM_STAGING, { ...PLAN, publicAccess }).at(-1),
+    `  Warning: ${message}`,
+  );
+  assertEquals(
+    planLines(FROM_STAGING, {
+      ...PLAN,
+      publicAccess: { checked: false, findings: [] },
+    }).at(-1),
+    "  Whether this opens data to anyone on the internet could not be checked.",
+  );
+  assertEquals(
+    planLines(FROM_STAGING, {
+      ...PLAN,
+      publicAccess: { checked: true, findings: [] },
+    }),
+    planLines(FROM_STAGING, PLAN),
+  );
+});
+
 Deno.test("preview ship without --to lets the platform pick the source", async () => {
   const { client, project } = await setup([FROM_STAGING]);
   await run(

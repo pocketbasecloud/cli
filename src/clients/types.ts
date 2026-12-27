@@ -30,6 +30,7 @@ export type Resource = {
   location?: string;
   computeLocation?: string;
   computeShared?: boolean;
+  version?: string;
 };
 
 export type Org = {

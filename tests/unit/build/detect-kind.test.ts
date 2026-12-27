@@ -7,6 +7,21 @@ import {
   kindDisplay,
 } from "../../../src/build/detect-kind.ts";
 
+type ProjectKind = {
+  name: string;
+  files: Record<string, string>;
+  kind: string | null;
+  exceptions?: Partial<
+    Record<"cli" | "portal" | "github" | "mcp", string | null>
+  >;
+};
+
+const projectKinds: ProjectKind[] = JSON.parse(
+  Deno.readTextFileSync(
+    new URL("../fixtures/project-kinds.json", import.meta.url),
+  ),
+);
+
 function dir(files: Record<string, string> = {}): string {
   const root = Deno.makeTempDirSync();
   for (const [path, body] of Object.entries(files)) {
@@ -97,14 +112,50 @@ Deno.test("each SPA framework config identifies a frontend", async () => {
   }
 });
 
-Deno.test("a multi-page generator is not claimed as a frontend by its config", async () => {
+Deno.test("a static Astro project names its config, and what it was detected as before", async () => {
   const guess = await detectKind(dir({
     "astro.config.mjs": "",
-    "package.json": pkg({ scripts: { build: "astro build" } }),
+    "package.json": pkg({
+      scripts: { build: "astro build", start: "astro dev" },
+    }),
   }));
-  assertEquals(guess?.kind, "frontends");
-  assertEquals(guess?.reason, "a build script in package.json");
+  assertEquals(guess, {
+    kind: "frontends",
+    reason: "astro.config.mjs",
+    earlierKind: "backends",
+  });
 });
+
+Deno.test("an Astro project bound to a service stays one", async () => {
+  assertEquals(
+    await kindOf({
+      "astro.config.mjs": "",
+      "package.json": pkg({
+        scripts: { build: "astro build", start: "astro dev" },
+      }),
+      "pbc.json": JSON.stringify({ projectId: "p1", kind: "backends" }),
+    }),
+    "backends",
+  );
+});
+
+Deno.test("an Astro start script too long to be a command is not scanned", async () => {
+  const started = performance.now();
+  await kindOf({
+    "astro.config.mjs": "",
+    "package.json": pkg({
+      scripts: { build: "astro build", start: `${"npx ".repeat(200_000)}x` },
+    }),
+  });
+  assertEquals(performance.now() - started < 1000, true);
+});
+
+for (const { name, files, kind, exceptions } of projectKinds) {
+  Deno.test(`every door detects the same kind: ${name}`, async () => {
+    const expected = exceptions && "cli" in exceptions ? exceptions.cli : kind;
+    assertEquals(await kindOf(files), expected);
+  });
+}
 
 Deno.test("a create-react-app project is a frontend despite its start script", async () => {
   assertEquals(

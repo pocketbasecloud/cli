@@ -478,3 +478,91 @@ for (const kind of ["pocketbases", "backends"] as const) {
     }
   }
 }
+
+const ASTRO_SITE = {
+  "astro.config.mjs": "export default {}",
+  "package.json": JSON.stringify({
+    scripts: { build: "astro build", start: "astro dev" },
+    dependencies: { astro: "7" },
+  }),
+};
+
+async function deployAstro(
+  existing: [ResourceKind, string][],
+  input: Record<string, unknown>,
+  args: string[] = [],
+  files: Record<string, string> = ASTRO_SITE,
+) {
+  const client = createMockCloudClient();
+  const project = await client.createProject("app");
+  const elsewhere = await client.createProject("other");
+  for (const [kind, name] of existing) {
+    await client.createResource(kind, { name, project: project.id });
+  }
+  await client.createResource("backends", {
+    name: "elsewhere",
+    project: elsewhere.id,
+  });
+  const s = spies();
+  await makeDeployCommands(
+    deps(client, project.id, dir(files)),
+    s.handlers,
+  )["deploy"].run(input, {
+    args,
+    flags: flags({ json: true }),
+  } as CmdCtx);
+  return s.seen.map((c) => c.kind);
+}
+
+Deno.test("an Astro project whose named service exists keeps deploying to it", async () => {
+  const service: [ResourceKind, string][] = [["backends", "site"]];
+  assertEquals(await deployAstro(service, { name: "site" }), ["backends"]);
+  assertEquals(await deployAstro(service, {}, ["site"]), ["backends"]);
+});
+
+Deno.test("an Astro server whose named website exists keeps deploying to it", async () => {
+  const files = {
+    "astro.config.mjs": "export default {}",
+    "package.json": JSON.stringify({
+      scripts: { build: "astro build", start: "astro preview" },
+      dependencies: { astro: "4", "@astrojs/node": "8" },
+      devDependencies: { vite: "5" },
+    }),
+  };
+  assertEquals(
+    await deployAstro([["frontends", "site"]], { name: "site" }, [], files),
+    ["frontends"],
+  );
+  assertEquals(await deployAstro([], { new: "site" }, [], files), ["backends"]);
+});
+
+Deno.test("an Astro project bound to a service by pbc.json keeps deploying to it", async () => {
+  assertEquals(
+    await deployAstro([], { name: "site" }, [], {
+      ...ASTRO_SITE,
+      "pbc.json": JSON.stringify({ projectId: "p1", kind: "backends" }),
+    }),
+    ["backends"],
+  );
+});
+
+Deno.test("an Astro project without a service of that name is a website", async () => {
+  assertEquals(await deployAstro([], { new: "site" }), ["frontends"]);
+  assertEquals(
+    await deployAstro([["frontends", "site"]], { name: "site" }),
+    ["frontends"],
+  );
+  assertEquals(await deployAstro([], { name: "elsewhere" }), ["frontends"]);
+});
+
+Deno.test("an Astro project named like both a website and a service asks which", async () => {
+  const error = await assertRejects(
+    () =>
+      deployAstro([["frontends", "site"], ["backends", "site"]], {
+        name: "site",
+      }),
+    CliError,
+  );
+  assertStringIncludes(error.message, "pbc website deploy --name site");
+  assertStringIncludes(error.message, "pbc service deploy --name site");
+});

@@ -148,7 +148,9 @@ export async function misdirectedDeploy(
     if (!(await zipFailsAs(kind, source, names))) return null;
   } else {
     guess = await detectContentKind(source.cwd);
-    if (!guess || guess.kind === kind) return null;
+    if (!guess || guess.kind === kind || guess.earlierKind === kind) {
+      return null;
+    }
     if (!(await directoryFailsAs(kind, source))) return null;
   }
 

@@ -1,5 +1,6 @@
 import { httpError } from "../errors.ts";
 import type { ICloudClient } from "./cloud.ts";
+import type { PublicAccess } from "../public-access.ts";
 import type { ResourceKind } from "./types.ts";
 
 export type PreviewLifetime = "preview" | "permanent";
@@ -93,6 +94,7 @@ export type PreviewChanges = {
   target: { id: string; name: string };
   plan: ShipPlan;
   members: ShipPlanMember[];
+  publicAccess?: PublicAccess;
 };
 
 export const MEMBER_KIND_OF: Record<ResourceKind, PreviewMemberKind> = {
@@ -146,6 +148,9 @@ export async function previewChanges(
       sourceOnly: plan?.sourceOnly ?? [],
     },
     members: body.data?.members ?? [],
+    ...(body.data?.publicAccess
+      ? { publicAccess: body.data.publicAccess }
+      : {}),
   };
 }
 

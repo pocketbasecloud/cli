@@ -177,3 +177,18 @@ Deno.test("OS metadata inside a zip does not hide what it is", async () => {
   const message = await misdirectedDeploy("pocketbases", { cwd: dir(), zipPath });
   assertStringIncludes(message ?? "", "deno.json");
 });
+
+for (const start of ["astro dev", "node server.js"]) {
+  Deno.test(`an Astro project started with ${start} still deploys as either kind when named`, async () => {
+    const cwd = dir({
+      "astro.config.mjs": "",
+      "server.js": "",
+      "package.json": JSON.stringify({
+        scripts: { build: "astro build", start },
+        devDependencies: { astro: "7" },
+      }),
+    });
+    assertEquals(await misdirectedDeploy("backends", { cwd }), null);
+    assertEquals(await misdirectedDeploy("frontends", { cwd }), null);
+  });
+}

@@ -1,7 +1,14 @@
-import { defineCommand, type Command, type FlagSpec } from "../command.ts";
+import {
+  type CmdCtx,
+  type Command,
+  defineCommand,
+  type FlagSpec,
+} from "../command.ts";
 import type { ResourceKind } from "../clients/types.ts";
 import { CliError } from "../errors.ts";
 import { parseKind } from "../resolve/link.ts";
+import { matchProject } from "../resolve/project.ts";
+import type { CloudCmdDeps } from "./project.ts";
 import { canPrompt, type PromptIO, select } from "../ui/prompt.ts";
 import {
   detectKind,
@@ -30,8 +37,67 @@ function sharedFlags(handlers: Record<ResourceKind, Command>): Record<string, Fl
   return flags;
 }
 
+type DeployDeps = {
+  cwd: () => string;
+  io?: PromptIO;
+  requireAuth?: CloudCmdDeps["requireAuth"];
+};
+
+async function kindsNamed(
+  name: string,
+  kinds: ResourceKind[],
+  requireAuth: CloudCmdDeps["requireAuth"],
+  projectFlag: string | undefined,
+): Promise<ResourceKind[]> {
+  const { client, config } = await requireAuth();
+  const token = projectFlag ?? config.currentProject;
+  const project = token
+    ? matchProject(await client.listProjects(), token)
+    : null;
+  const scope = project && project !== "ambiguous"
+    ? { project: project.id }
+    : undefined;
+  const found: ResourceKind[] = [];
+  for (const kind of kinds) {
+    const resources = await client.listResources(kind, scope);
+    if (resources.some((r) => r.name === name || r.id === name)) {
+      found.push(kind);
+    }
+  }
+  return found;
+}
+
+async function keepDeployedKind(
+  guess: KindGuess,
+  name: unknown,
+  deps: DeployDeps,
+  ctx: CmdCtx,
+): Promise<KindGuess> {
+  const { earlierKind } = guess;
+  if (!earlierKind || !deps.requireAuth || typeof name !== "string" || !name) {
+    return guess;
+  }
+  const found = await kindsNamed(
+    name,
+    [guess.kind, earlierKind],
+    deps.requireAuth,
+    ctx.flags.project,
+  );
+  if (!found.includes(earlierKind)) return guess;
+  if (found.length === 1) {
+    return { kind: earlierKind, reason: `"${name}" is one` };
+  }
+  throw new CliError(
+    `Both a ${kindDisplay(guess.kind)} and a ${kindDisplay(earlierKind)} are ` +
+      `named "${name}". Say which one to deploy:\n` +
+      found.map((kind) => `  pbc ${kindCommand(kind)} deploy --name ${name}`)
+        .join("\n"),
+    { code: "USAGE" },
+  );
+}
+
 export function makeDeployCommands(
-  deps: { cwd: () => string; io?: PromptIO },
+  deps: DeployDeps,
   handlers: Record<ResourceKind, Command>,
 ): Record<string, Command> {
   return {
@@ -49,11 +115,13 @@ The first of these that applies decides:
   1. The "kind" recorded in pbc.json by a previous deploy — never re-guessed.
   2. pb_hooks/, pb_migrations/, or pb_public/ — a PocketBase instance.
   3. next.config.*: "output": "export" is a static site, anything else a service.
-  4. vite / svelte / vue config, or angular.json — a website.
-  5. deno.json(c) — a service.
-  6. package.json dependencies, then its scripts: a server dep or a "start"
+  4. astro.config.* — a website, or a service when its "start" script runs a
+     server (@astrojs/node, node server.js).
+  5. vite / svelte / vue config, or angular.json — a website.
+  6. deno.json(c) — a service.
+  7. package.json dependencies, then its scripts: a server dep or a "start"
      script is a service; a bundler dep or a lone "build" script a website.
-  7. index.html in the directory or public/, dist/, build/, or out/ — a website.
+  8. index.html in the directory or public/, dist/, build/, or out/ — a website.
 
 The detected kind and the file that decided it are printed before the deploy
 runs. A leading kind word overrides the detection outright:
@@ -85,8 +153,14 @@ commands.`,
           });
         }
 
-        const guess = await detectKind(cwd);
-        if (guess) {
+        const detected = await detectKind(cwd);
+        if (detected) {
+          const guess = await keepDeployedKind(
+            detected,
+            _input.name ?? ctx.args[0],
+            deps,
+            ctx,
+          );
           report(guess, ctx);
           return await handlers[guess.kind].run(_input, ctx);
         }

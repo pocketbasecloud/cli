@@ -1,0 +1,405 @@
+[
+  {
+    "name": "PocketBase hooks beside a Node server",
+    "files": {
+      "pb_hooks/main.pb.js": "",
+      "server.js": "",
+      "package.json": "{\"name\": \"x\", \"scripts\": {\"start\": \"node server.js\"}}"
+    },
+    "kind": "pocketbases"
+  },
+  {
+    "name": "PocketBase migrations",
+    "files": {
+      "pb_migrations/1_init.js": ""
+    },
+    "kind": "pocketbases"
+  },
+  {
+    "name": "PocketBase public files",
+    "files": {
+      "pb_public/index.html": ""
+    },
+    "kind": "pocketbases"
+  },
+  {
+    "name": "PocketBase hooks beside an Astro site",
+    "files": {
+      "pb_hooks/main.pb.js": "",
+      "astro.config.mjs": "export default {}",
+      "package.json": "{\"name\": \"x\", \"scripts\": {\"build\": \"astro build\"}, \"dependencies\": {\"astro\": \"7\"}}"
+    },
+    "kind": "pocketbases"
+  },
+  {
+    "name": "Next.js server",
+    "files": {
+      "next.config.mjs": "export default {}",
+      "package.json": "{\"name\": \"x\", \"scripts\": {\"build\": \"next build\", \"start\": \"next start\"}, \"dependencies\": {\"next\": \"16\"}}"
+    },
+    "kind": "backends"
+  },
+  {
+    "name": "Next.js static export",
+    "files": {
+      "next.config.mjs": "export default { output: \"export\" }",
+      "package.json": "{\"name\": \"x\", \"scripts\": {\"build\": \"next build\"}, \"dependencies\": {\"next\": \"16\"}}"
+    },
+    "kind": "frontends",
+    "exceptions": {
+      "portal": null,
+      "github": "backends"
+    }
+  },
+  {
+    "name": "Astro without a start script",
+    "files": {
+      "astro.config.mjs": "export default {}",
+      "package.json": "{\"name\": \"x\", \"scripts\": {\"build\": \"astro build\"}, \"dependencies\": {\"astro\": \"7\"}}",
+      "src/pages/index.astro": ""
+    },
+    "kind": "frontends"
+  },
+  {
+    "name": "Astro template whose start script is astro dev",
+    "files": {
+      "astro.config.mjs": "export default {}",
+      "package.json": "{\"name\": \"x\", \"scripts\": {\"build\": \"astro build\", \"start\": \"astro dev\"}, \"dependencies\": {\"astro\": \"7\"}}",
+      "src/pages/index.astro": ""
+    },
+    "kind": "frontends"
+  },
+  {
+    "name": "Astro started with astro preview through npx",
+    "files": {
+      "astro.config.mjs": "export default {}",
+      "package.json": "{\"name\": \"x\", \"scripts\": {\"build\": \"astro build\", \"start\": \"npx astro preview --host 0.0.0.0\"}, \"dependencies\": {\"astro\": \"7\"}}",
+      "src/pages/index.astro": ""
+    },
+    "kind": "frontends"
+  },
+  {
+    "name": "Astro started through its dev script",
+    "files": {
+      "astro.config.mjs": "export default {}",
+      "package.json": "{\"name\": \"x\", \"scripts\": {\"build\": \"astro build\", \"dev\": \"astro dev\", \"start\": \"npm run dev\"}, \"dependencies\": {\"astro\": \"7\"}}",
+      "src/pages/index.astro": ""
+    },
+    "kind": "frontends"
+  },
+  {
+    "name": "Astro started after a script that prepares files",
+    "files": {
+      "astro.config.mjs": "export default {}",
+      "package.json": "{\"name\": \"x\", \"scripts\": {\"build\": \"astro build\", \"start\": \"node prepare.mjs && astro dev\"}, \"dependencies\": {\"astro\": \"7\"}}",
+      "src/pages/index.astro": "",
+      "prepare.mjs": ""
+    },
+    "kind": "frontends"
+  },
+  {
+    "name": "Astro served by a static file server",
+    "files": {
+      "astro.config.mjs": "export default {}",
+      "package.json": "{\"name\": \"x\", \"scripts\": {\"build\": \"astro build\", \"start\": \"serve dist\"}, \"dependencies\": {\"astro\": \"7\"}}",
+      "src/pages/index.astro": ""
+    },
+    "kind": "frontends"
+  },
+  {
+    "name": "Astro with a platform adapter that has no server to start",
+    "files": {
+      "astro.config.mjs": "export default {}",
+      "package.json": "{\"name\": \"x\", \"scripts\": {\"build\": \"astro build\", \"start\": \"astro dev\"}, \"dependencies\": {\"astro\": \"7\", \"@astrojs/vercel\": \"12\"}}",
+      "src/pages/index.astro": ""
+    },
+    "kind": "frontends"
+  },
+  {
+    "name": "Astro without a config file",
+    "files": {
+      "package.json": "{\"name\": \"x\", \"scripts\": {\"build\": \"astro build\", \"start\": \"astro dev\"}, \"dependencies\": {\"astro\": \"7\"}}",
+      "src/pages/index.astro": ""
+    },
+    "kind": "frontends"
+  },
+  {
+    "name": "Astro config without a package.json, which nothing can build",
+    "files": {
+      "astro.config.ts": "export default {}",
+      "src/pages/index.astro": ""
+    },
+    "kind": null,
+    "exceptions": {
+      "github": "frontends"
+    }
+  },
+  {
+    "name": "Astro with the Node adapter, started from its build",
+    "files": {
+      "astro.config.mjs": "export default {}",
+      "package.json": "{\"name\": \"x\", \"scripts\": {\"build\": \"astro build\", \"start\": \"node ./dist/server/entry.mjs\"}, \"dependencies\": {\"astro\": \"7\", \"@astrojs/node\": \"11\"}}",
+      "src/pages/index.astro": ""
+    },
+    "kind": "backends"
+  },
+  {
+    "name": "Astro with the Node adapter, started with astro preview",
+    "files": {
+      "astro.config.mjs": "export default {}",
+      "package.json": "{\"name\": \"x\", \"scripts\": {\"build\": \"astro build\", \"start\": \"astro preview\"}, \"dependencies\": {\"astro\": \"7\", \"@astrojs/node\": \"11\"}}",
+      "src/pages/index.astro": ""
+    },
+    "kind": "backends"
+  },
+  {
+    "name": "Astro behind its own server file",
+    "files": {
+      "astro.config.mjs": "export default {}",
+      "package.json": "{\"name\": \"x\", \"scripts\": {\"build\": \"astro build\", \"start\": \"node server.js\"}, \"dependencies\": {\"astro\": \"7\"}}",
+      "src/pages/index.astro": "",
+      "server.js": ""
+    },
+    "kind": "backends"
+  },
+  {
+    "name": "Astro behind its own server, started through another script",
+    "files": {
+      "astro.config.mjs": "export default {}",
+      "package.json": "{\"name\": \"x\", \"scripts\": {\"build\": \"astro build\", \"serve\": \"tsx src/server.ts\", \"start\": \"npm run serve\"}, \"dependencies\": {\"astro\": \"7\"}}",
+      "src/pages/index.astro": ""
+    },
+    "kind": "backends"
+  },
+  {
+    "name": "Astro beside an API started together",
+    "files": {
+      "astro.config.mjs": "export default {}",
+      "package.json": "{\"name\": \"x\", \"scripts\": {\"build\": \"astro build\", \"start\": \"concurrently \\\"astro dev\\\" \\\"node api/index.js\\\"\"}, \"dependencies\": {\"astro\": \"7\"}}",
+      "src/pages/index.astro": ""
+    },
+    "kind": "backends"
+  },
+  {
+    "name": "Astro started by a shell script of its own",
+    "files": {
+      "astro.config.mjs": "export default {}",
+      "package.json": "{\"name\": \"x\", \"scripts\": {\"build\": \"astro build\", \"start\": \"./start.sh\"}, \"dependencies\": {\"astro\": \"7\"}}",
+      "src/pages/index.astro": "",
+      "start.sh": ""
+    },
+    "kind": "backends"
+  },
+  {
+    "name": "Astro started with secrets from another tool",
+    "files": {
+      "astro.config.mjs": "export default {}",
+      "package.json": "{\"name\": \"x\", \"scripts\": {\"build\": \"astro build\", \"start\": \"doppler run -- astro dev\"}, \"dependencies\": {\"astro\": \"7\"}}",
+      "src/pages/index.astro": ""
+    },
+    "kind": "frontends"
+  },
+  {
+    "name": "Astro behind an Express server with an unknown start command",
+    "files": {
+      "astro.config.mjs": "export default {}",
+      "package.json": "{\"name\": \"x\", \"scripts\": {\"build\": \"astro build\", \"start\": \"make serve\"}, \"dependencies\": {\"astro\": \"7\", \"express\": \"5\"}}",
+      "src/pages/index.astro": ""
+    },
+    "kind": "backends"
+  },
+  {
+    "name": "Vite app whose start script is vite preview",
+    "files": {
+      "index.html": "",
+      "vite.config.ts": "",
+      "package.json": "{\"name\": \"x\", \"scripts\": {\"build\": \"vite build\", \"start\": \"vite preview\"}, \"devDependencies\": {\"vite\": \"8\"}}"
+    },
+    "kind": "frontends"
+  },
+  {
+    "name": "Vite client served by its own server file",
+    "files": {
+      "index.html": "",
+      "vite.config.js": "",
+      "server.js": "",
+      "package.json": "{\"name\": \"x\", \"scripts\": {\"start\": \"node server.js\"}, \"devDependencies\": {\"vite\": \"8\"}}"
+    },
+    "kind": "backends",
+    "exceptions": {
+      "github": "frontends"
+    }
+  },
+  {
+    "name": "SvelteKit",
+    "files": {
+      "svelte.config.js": "",
+      "package.json": "{\"name\": \"x\", \"scripts\": {\"build\": \"vite build\"}}"
+    },
+    "kind": "frontends"
+  },
+  {
+    "name": "Vue CLI",
+    "files": {
+      "vue.config.js": "",
+      "package.json": "{\"name\": \"x\", \"scripts\": {\"build\": \"vue-cli-service build\"}}"
+    },
+    "kind": "frontends"
+  },
+  {
+    "name": "Angular",
+    "files": {
+      "angular.json": "{}",
+      "package.json": "{\"name\": \"x\", \"scripts\": {\"build\": \"ng build\", \"start\": \"ng serve\"}, \"dependencies\": {\"@angular/core\": \"21\"}}"
+    },
+    "kind": "frontends"
+  },
+  {
+    "name": "Create React App",
+    "files": {
+      "public/index.html": "",
+      "package.json": "{\"name\": \"x\", \"scripts\": {\"build\": \"react-scripts build\", \"start\": \"react-scripts start\"}, \"dependencies\": {\"react-scripts\": \"5\"}}"
+    },
+    "kind": "frontends"
+  },
+  {
+    "name": "Express server",
+    "files": {
+      "package.json": "{\"name\": \"x\", \"scripts\": {\"start\": \"node dist/index.js\", \"build\": \"tsc\"}, \"dependencies\": {\"express\": \"5\"}}"
+    },
+    "kind": "backends"
+  },
+  {
+    "name": "Node server with a page of its own",
+    "files": {
+      "index.html": "",
+      "server.js": "",
+      "package.json": "{\"name\": \"x\", \"scripts\": {\"start\": \"node server.js\"}}"
+    },
+    "kind": "backends",
+    "exceptions": {
+      "github": "frontends"
+    }
+  },
+  {
+    "name": "A lone start script",
+    "files": {
+      "package.json": "{\"name\": \"x\", \"scripts\": {\"start\": \"node dist/main.js\"}}"
+    },
+    "kind": "backends"
+  },
+  {
+    "name": "A lone build script",
+    "files": {
+      "package.json": "{\"name\": \"x\", \"scripts\": {\"build\": \"eleventy\"}}"
+    },
+    "kind": "frontends"
+  },
+  {
+    "name": "Deno server",
+    "files": {
+      "deno.json": "{}",
+      "main.ts": ""
+    },
+    "kind": "backends"
+  },
+  {
+    "name": "Deno server beside a page",
+    "files": {
+      "deno.jsonc": "{}",
+      "main.ts": "",
+      "index.html": ""
+    },
+    "kind": "backends"
+  },
+  {
+    "name": "Bun server",
+    "files": {
+      "bun.lock": "",
+      "package.json": "{\"name\": \"x\", \"scripts\": {\"start\": \"bun run src/index.ts\"}, \"dependencies\": {\"hono\": \"4\"}}"
+    },
+    "kind": "backends"
+  },
+  {
+    "name": "Python app with requirements.txt",
+    "files": {
+      "requirements.txt": "flask",
+      "app.py": "",
+      "index.html": ""
+    },
+    "kind": "backends"
+  },
+  {
+    "name": "Python app with uv",
+    "files": {
+      "pyproject.toml": "",
+      "uv.lock": "",
+      "main.py": ""
+    },
+    "kind": "backends"
+  },
+  {
+    "name": "A single Python script",
+    "files": {
+      "bot.py": ""
+    },
+    "kind": "backends"
+  },
+  {
+    "name": "A page beside a Python helper",
+    "files": {
+      "index.html": "",
+      "build.py": ""
+    },
+    "kind": "frontends"
+  },
+  {
+    "name": "Plain HTML",
+    "files": {
+      "index.html": "",
+      "style.css": ""
+    },
+    "kind": "frontends"
+  },
+  {
+    "name": "A built site",
+    "files": {
+      "dist/index.html": "",
+      "dist/app.js": ""
+    },
+    "kind": "frontends"
+  },
+  {
+    "name": "Files of no known kind",
+    "files": {
+      "notes.txt": ""
+    },
+    "kind": null
+  },
+  {
+    "name": "PHP app",
+    "files": {
+      "composer.json": "{}",
+      "index.php": ""
+    },
+    "kind": null
+  },
+  {
+    "name": "Go service with a Dockerfile",
+    "files": {
+      "go.mod": "module x",
+      "main.go": "",
+      "Dockerfile": "FROM golang"
+    },
+    "kind": null
+  },
+  {
+    "name": "Node server with a Dockerfile",
+    "files": {
+      "Dockerfile": "FROM node",
+      "package.json": "{\"name\": \"x\", \"scripts\": {\"start\": \"node index.js\"}, \"dependencies\": {\"express\": \"5\"}}",
+      "index.js": ""
+    },
+    "kind": "backends"
+  }
+]

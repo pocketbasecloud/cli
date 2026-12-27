@@ -4,6 +4,7 @@ import { makeAuthCommands } from "./auth.ts";
 import { type CloudCmdDeps, makeProjectCommands } from "./project.ts";
 import { makePbCommands } from "./pb.ts";
 import { makePbMoveCommands } from "./pb-move.ts";
+import { makePbUpdateCommands } from "./pb-update.ts";
 import { makePreviewCommands } from "./pb-preview.ts";
 import { makeRevisionCommands } from "./revisions.ts";
 import { makeResourceCommands } from "./resource.ts";
@@ -181,6 +182,7 @@ export function registerCommands(registry: CommandRegistry): void {
     ...pb,
     ...makeRevisionCommands(cloud),
     ...makePbMoveCommands(cloud),
+    ...makePbUpdateCommands(cloud),
     ...makePreviewCommands(cloud),
     ...frontend,
     ...backend,
